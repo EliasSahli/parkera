@@ -23,7 +23,8 @@ export function htmlToText(html) {
     .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|dt|dd|td|th|section)>/gi, '\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&(#?\w+);/g, (m, e) => (e.startsWith('#') && /^#\d+$/.test(e) ? String.fromCharCode(Number(e.slice(1))) : ENT[e] ?? m))
+    .replace(/&(#?\w+);/g, (m, e) => (/^#\d+$/.test(e) ? String.fromCodePoint(Number(e.slice(1)))
+      : /^#x[0-9a-f]+$/i.test(e) ? String.fromCodePoint(parseInt(e.slice(2), 16)) : ENT[e] ?? m))
     .replace(/[ \t\r\f\v]+/g, ' ')
     .replace(/\n\s*/g, '\n')
     .trim();

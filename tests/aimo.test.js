@@ -40,3 +40,18 @@ test('Aimo: sida och länkar', async () => {
   const out = await buildAimo({ pause: 0, cities: ['goteborg'], fetchImpl: async (u) => (pages[u] ? { ok: true, status: 200, text: async () => pages[u] } : { ok: false, status: 404 }) });
   assert.equal(out.count, 1, 'bara månadskort -> tas inte med');
 });
+
+test('Aimo: svenska rader, 12-timmarspris, dubbletter och å/ä/ö', async () => {
+  const { htmlToText } = await import('../scripts/build-apcoa.mjs');
+  assert.equal(htmlToText('Burg&#xE5;rden Sm&#229;landsgatan'), 'Burgården Smålandsgatan');
+  let t = aimoTariff(block('Zone code 7694 Nya Älvegårdsvägen 2\nAlla dagar 00-24:\nFri parkering 1 h med digital biljett\nDärefter per påbörjad timme - 3 kr\nServiceavgift kan tillkomma'));
+  assert.equal(t.price, '3 kr/tim alla dagar 00-24.');
+  assert.equal(t.freeFirst, '1 tim');
+  t = aimoTariff(block('Zone code 7575 P-hus Burgården\nEvery day 00-24:\n1 h - 32 SEK\n12 h - 195 SEK'));
+  assert.equal(t.price, '32 kr/tim alla dagar 00-24. Maxpris 195 kr/dygn.');
+  assert.equal(evaluate({ fee: 'paid', price: t.price }, new Date('2026-12-08T08:00:00+01:00'), 480).cost, 195);
+  t = aimoTariff(block('Zone code 7592 Kruthusgatan\nEvery day 00-24:\n1 h - 15 SEK\nShort term prices\nZone code 7592 Kruthusgatan\nEvery day 00-24:\n1 h - 15 SEK'));
+  assert.equal(t.price, '15 kr/tim alla dagar 00-24.');
+  t = aimoTariff(block('Zone code 7100 X\nMån-fre 07-18:\n1 tim - 25 kr\nÖvrig tid:\n1 tim - 10 kr'));
+  assert.equal(t.price, '25 kr/tim mån-fre 07-18. Övrig tid: 10 kr/tim.');
+});

@@ -24,23 +24,24 @@ export function facilityLinks(html, city) {
 
 // ---------- "Short term prices" -> regeltext för rules.js ----------
 const DAYS = [
-  [/every day|daily|all days|mon(day)?\s*-\s*sun(day)?/i, 'alla dagar'],
-  [/mon(day)?\s*-\s*fri(day)?|weekdays/i, 'mån-fre'],
-  [/mon(day)?\s*-\s*sat(urday)?/i, 'mån-lör'],
-  [/sat(urday)?\s*-\s*sun(day)?|weekends?/i, 'lör-sön'],
-  [/\bsat(urday)?\b/i, 'lör'],
-  [/\bsun(day)?\b/i, 'sön'],
+  [/every day|daily|all days|alla dagar|mon(day)?\s*-\s*sun(day)?|mån\w*\s*-\s*sön\w*/i, 'alla dagar'],
+  [/mon(day)?\s*-\s*fri(day)?|weekdays|vardagar|mån\w*\s*-\s*fre\w*/i, 'mån-fre'],
+  [/mon(day)?\s*-\s*sat(urday)?|mån\w*\s*-\s*lör\w*/i, 'mån-lör'],
+  [/sat(urday)?\s*-\s*sun(day)?|weekends?|helg|lör\w*\s*-\s*sön\w*/i, 'lör-sön'],
+  [/\bsat(urday)?\b|\blördag/i, 'lör'],
+  [/\bsun(day)?\b|\bsöndag/i, 'sön'],
 ];
 function whenOf(line) {
   const days = (DAYS.find(([re]) => re.test(line)) || [null, 'alla dagar'])[1];
-  const t = /(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?/.exec(line.replace(/(mon|tue|wed|thu|fri|sat|sun)\w*\s*-\s*\w+/gi, ''));
+  const t = /(\d{1,2})(?:[:.](\d{2}))?\s*-\s*(\d{1,2})(?:[:.](\d{2}))?/.exec(line.replace(/(mon|tue|wed|thu|fri|sat|sun|mån|tis|ons|tor|fre|lör|sön)\w*\s*-\s*[a-zåäö]+/gi, ''));
   const hh = (h, m) => `${String(Number(h)).padStart(2, '0')}${m && m !== '00' ? `.${m}` : ''}`;
   let win = t ? `${hh(t[1], t[2])}-${hh(t[3], t[4])}` : '00-24';
   if (win === '00-00') win = '00-24';
   return `${days} ${win}`;
 }
 // "1 h - 10 SEK", "For every started 30 min - 12 SEK", "Thereafter 1 h - 20 SEK", "24 h - 48 SEK"
-const RATE = /(\d+(?:[.,]\d+)?)\s*(h|hours?|min(?:utes)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*(?:SEK|kr)/i;
+// även svenska: "1 tim - 10 kr", "Därefter per påbörjad timme - 3 kr"
+const RATE = /(\d+(?:[.,]\d+)?)?\s*(h\b|hours?|tim(?:me|mar)?|min(?:utes|uter)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*(?:SEK|kr)/i;
 
 export function aimoTariff(text) {
   const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
@@ -52,23 +53,25 @@ export function aimoTariff(text) {
   let when = null;
   let freeFirst = null;
   for (const line of lines.slice(start + 1)) {
-    if (/service fee|^services$|payment methods|season ticket|book a long term/i.test(line) || rows.length > 10) break;
+    if (/service fee|serviceavgift|^services$|payment methods|season ticket|book a long term|only available|^facts$/i.test(line) || rows.length > 10) break;
     if (/^short term prices$/i.test(line)) continue;
     const z = /zone code\s*(\d{3,6})/i.exec(line);
     if (z) { if (!zone) zone = z[1]; else if (z[1] !== zone) break; continue; } // flera zoner: ta första
-    const free = /free parking\s*(\d+(?:[.,]\d+)?)\s*(h|hours?|min)/i.exec(line);
+    const free = /(?:free parking|fri parkering)\s*(\d+(?:[.,]\d+)?)\s*(h|hours?|tim\w*|min)/i.exec(line);
     if (free) { freeFirst = `${num(free[1])} ${/min/i.test(free[2]) ? 'min' : 'tim'}`; continue; }
-    if (/^other times?:?$/i.test(line)) { when = 'Övrig tid'; continue; }
+    if (/^(other times?|övrig tid):?$/i.test(line)) { when = 'Övrig tid'; continue; }
     if (/:$/.test(line)) { when = whenOf(line); continue; }
     const r = RATE.exec(line);
     if (!r) continue;
-    const qty = num(r[1]);
-    const mins = /^h/i.test(r[2]) ? qty * 60 : qty;
+    const qty = r[1] ? num(r[1]) : 1;
+    const mins = /^(h|tim)/i.test(r[2]) ? qty * 60 : qty;
     const price = num(r[3]);
-    if (mins >= 24 * 60) { cap = price; continue; }
+    // Blockpris för en längre tid ("12 h - 195 SEK", "24 h - 48 SEK") räknas som tak för dygnet
+    if (mins >= 6 * 60) { cap = cap == null ? price : Math.min(cap, price); continue; }
     const unit = mins === 60 ? 'tim' : `${mins} min`;
     rows.push(when === 'Övrig tid' ? `Övrig tid: ${price} kr/${unit}.` : `${price} kr/${unit} ${when || 'alla dagar 00-24'}.`);
   }
+  for (let i = rows.length - 1; i >= 0; i--) if (rows.indexOf(rows[i]) !== i) rows.splice(i, 1); // samma rad två gånger
   if (!rows.length && cap) rows.push(`${cap} kr/tim alla dagar 00-24.`);
   if (!rows.length) return { price: null, zone, freeFirst };
   if (rows.every((r) => r.startsWith('Övrig tid:'))) rows.splice(0, rows.length, rows[0].replace('Övrig tid: ', '').replace(/\.$/, ' alla dagar 00-24.'));
@@ -86,7 +89,7 @@ export function parseFacility(html, url = '') {
   const lon = Number(dest[2]);
   if (lat < REGION.south || lat > REGION.north || lon < REGION.west || lon > REGION.east) return null;
   const t = aimoTariff(text);
-  const spaces = /(?:number of (?:parking )?spaces|parking spaces|spaces)\s*:?\s*(\d{1,5})\b/i.exec(text);
+  const spaces = /(?:number of (?:parking )?(?:spaces|spots)|parking spaces|antal (?:p-)?platser)\s*:?\s*(\d{1,5})\b/i.exec(text);
   const indoor = /indoors?\s*:?\s*yes|garage|p-hus|parking garage|multi-?storey/i.test(name + '\n' + text.slice(0, 600));
   const addr = new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n([^\\n]{4,80}?)\\s*View in maps`, 'i').exec(text);
   return {
@@ -157,8 +160,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = await buildAimo();
   console.log('Aimo:', JSON.stringify(out.debug));
   if (!out.items.length) { console.error('Aimo: inga anläggningar tolkades – behåller den gamla filen.'); process.exit(0); }
-  // Felsökning: sidor med zonkod men utan tolkat pris (tas bort när tolkningen är klar)
-  out.unparsed = out.debug.unparsed;
   delete out.debug;
   await writeFile(OUT, JSON.stringify(out));
   console.log(`Aimo: ${out.count} anläggningar`);
