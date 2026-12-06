@@ -7,7 +7,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const OUT = new URL('../data/apcoa.json', import.meta.url);
-const DEBUG = new URL('../data/apcoa-debug.json', import.meta.url);
 const BASE = 'https://www.apcoa.se';
 const UA = 'parkera-bot/1.0 (+https://github.com/EliasSahli/parkera; veckovis, en sida i taget)';
 export const CITIES = [
@@ -113,7 +112,8 @@ export function tariffText(text) {
     else if (hasWhen) pendingWhen = whenText(line);
   }
   // Bara ett dygnspris ("160 kr per dygn") = priset per dygn
-  if (!rows.length && cap) return { price: `${cap} kr/dygn alla dagar 00-24.`, maxStay };
+  // (skrivs som timpris med samma tak, så att även några timmar kostar dygnspriset)
+  if (!rows.length && cap) return { price: `${cap} kr/tim alla dagar 00-24. Maxpris ${cap} kr/dygn.`, maxStay };
   if (!rows.length) return { price: null, maxStay };
   // Bara "Övrig tid" i tabellen = samma pris hela tiden
   if (rows.every((r) => r.startsWith('Övrig tid:'))) rows.splice(0, rows.length, rows[0].replace('Övrig tid: ', '').replace(/\.$/, ' alla dagar 00-24.'));
@@ -207,7 +207,9 @@ export async function buildApcoa({ fetchImpl = fetch, pause = 1200, cities = CIT
             const i = t.search(/Priser och betalning/);
             debug.samples.push({ link, priceText: i >= 0 ? t.slice(i, i + 900) : '(ingen prisrubrik)' });
           }
-          if (p && !p.monthlyOnly) items.push(p);
+          // Rena laddplatser utan publicerat pris hör hemma i laddfiltret (NOBIL), inte här
+          const evOnly = p && /^(elbils)?laddning\b/i.test(p.name) && !p.price;
+          if (p && !p.monthlyOnly && !evOnly) items.push(p);
         }
       } catch (e) { debug.samples.length < 6 && debug.samples.push({ link, error: e.message }); }
       await sleep(pause);
@@ -224,9 +226,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     process.exit(0);
   }
   const out = await buildApcoa();
-  await writeFile(DEBUG, JSON.stringify(out.debug, null, 1));
   if (!out.items.length) {
-    console.error('Apcoa: inga anläggningar tolkades – behåller den gamla filen. Se data/apcoa-debug.json');
+    console.error('Apcoa: inga anläggningar tolkades – behåller den gamla filen. Kör lokalt med FORCE=1 för att felsöka.');
     process.exit(0);
   }
   delete out.debug;
