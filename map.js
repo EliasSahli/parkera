@@ -1,11 +1,13 @@
 // map.js – kartan (MapLibre GL + OpenFreeMap, färgsatt som Apple Kartor)
 // Visar parkeringsytor som gröna konturer och nålar för varje plats.
 import { appleStyle, STYLE_URL } from './mapstyle.js';
+import { clusterPins } from './cluster.js';
 
 let map = null;
 let ready = null;
 let baseStyle = null;
-let markers = [];
+let markers = []; // ritade nålar och grupper
+let byId = new Map(); // plats-id -> ensam nål (för att öppna rutan från listan)
 let destMarker = null;
 let pending = null;
 let onPick = null;
@@ -112,6 +114,8 @@ export function initMap(container, { onSelect } = {}) {
       pitchWithRotate: false,
     });
     map.touchZoomRotate.disableRotation();
+    // Nålarna grupperas om när man zoomar (avståndet på skärmen ändras)
+    map.on('zoomend', () => { if (lastData && overlayReady) drawPins(lastData); });
     map.on('load', () => {
       addOverlayLayers();
       resolve(map);
@@ -160,16 +164,7 @@ export function updateMap(data) {
       .map((g) => ({ type: 'Feature', geometry: g, properties: { id: p.id, fits, cls, focus: Boolean(focus), est: Boolean(p.geomEst) } })));
   map.getSource(AREA_SRC).setData({ type: 'FeatureCollection', features });
 
-  // Nålar
-  markers.forEach((m) => m.remove());
-  markers = parkings.map(({ p, cls, label, focus }) => {
-    const el = pinEl(`${cls}${focus ? ' focus' : ''}`, label, p.name);
-    const mk = new maplibregl.Marker({ element: el, anchor: 'bottom' })
-      .setLngLat([p.lon, p.lat])
-      .setPopup(new maplibregl.Popup({ offset: 30, closeButton: false, maxWidth: '260px' }).setHTML(popupHtml(p)))
-      .addTo(map);
-    return mk;
-  });
+  drawPins(data);
 
   // Mål / min position
   destMarker?.remove();
@@ -192,9 +187,58 @@ export function updateMap(data) {
   }
 }
 
+// Nålar, med täta nålar ihopslagna till en grupp som visar antalet
+function drawPins(data) {
+  const { parkings, popupHtml } = data;
+  markers.forEach((m) => m.remove());
+  byId = new Map();
+  const itemById = new Map(parkings.map((x) => [x.p.id, x]));
+  const pins = parkings.map(({ p, cls, focus }) => {
+    const pt = map.project([p.lon, p.lat]);
+    return { id: p.id, x: pt.x, y: pt.y, focus: Boolean(focus), cls };
+  });
+  // Från gatunivå (zoom 17) visas alla nålar var för sig
+  const groups = map.getZoom() >= 17 ? pins.map((q) => ({ ids: [q.id], single: true })) : clusterPins(pins, 38);
+  markers = groups.map((g) => {
+    if (g.single) {
+      const { p, cls, label, focus } = itemById.get(g.ids[0]);
+      const el = pinEl(`${cls}${focus ? ' focus' : ''}`, label, p.name);
+      const mk = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([p.lon, p.lat])
+        .setPopup(new maplibregl.Popup({ offset: 30, closeButton: false, maxWidth: '260px' }).setHTML(popupHtml(p)))
+        .addTo(map);
+      byId.set(p.id, mk);
+      return mk;
+    }
+    const members = g.ids.map((id) => itemById.get(id).p);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `mcluster ${g.cls}`;
+    el.textContent = String(members.length);
+    el.setAttribute('aria-label', `${members.length} parkeringar – zooma in`);
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const lons = members.map((m) => m.lon);
+      const lats = members.map((m) => m.lat);
+      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
+        padding: 70, maxZoom: Math.max(map.getZoom() + 2, 17), duration: 500,
+      });
+    });
+    const lng = members.reduce((s, m) => s + m.lon, 0) / members.length;
+    const lat = members.reduce((s, m) => s + m.lat, 0) / members.length;
+    return new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lng, lat]).addTo(map);
+  });
+}
+
 export function openPopupFor(id) {
-  const i = lastData?.parkings.findIndex(({ p }) => p.id === id);
-  if (i == null || i < 0) return;
+  const item = lastData?.parkings.find(({ p }) => p.id === id);
+  if (!item) return;
   markers.forEach((m) => m.getPopup()?.isOpen() && m.togglePopup());
-  markers[i].togglePopup();
+  const open = () => byId.get(id)?.togglePopup();
+  if (byId.has(id)) open();
+  else {
+    // ligger i en grupp: zooma in tills den syns som egen nål
+    map.once('zoomend', () => setTimeout(open, 0));
+    map.easeTo({ center: [item.p.lon, item.p.lat], zoom: 17.2, duration: 500 });
+  }
 }

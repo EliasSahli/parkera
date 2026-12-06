@@ -1,7 +1,7 @@
 {
   "name": "Parkera",
   "short_name": "Parkera",
-  "description": "Hitta närmaste parkering och gratisparkering – och kör dit direkt.",
+  "description": "Skriv vart du ska – få närmaste parkering och gratisparkering med pris och regler, och kör dit direkt. Göteborg med kranskommuner.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,36 @@
   "theme_color": "#0f1b2d",
   "lang": "sv",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "./",
+  "categories": [
+    "navigation",
+    "travel",
+    "utilities"
+  ],
+  "shortcuts": [
+    {
+      "name": "Parkera här",
+      "short_name": "Parkera här",
+      "description": "Hitta parkering där du står",
+      "url": "./?here=1",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

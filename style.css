@@ -272,3 +272,32 @@ a.report { color: var(--muted); font-size: 13px; }
 .coverage { margin: 0 2px 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.4;
   background: #fff4e0; color: #6b4a00; box-shadow: 0 0 0 1px #f1d9a6; }
 @media (prefers-color-scheme: dark) { .coverage { background: #33270f; color: #ffd58a; box-shadow: 0 0 0 1px #5a4214; } }
+
+/* Grupper av nålar när kartan är utzoomad */
+.mcluster {
+  min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; border: 3px solid #fff;
+  font: 700 14px/28px -apple-system, system-ui, sans-serif; color: #fff; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,.3); background: #8e95a3;
+}
+.mcluster.free { background: #2fb34f; }
+.mcluster.paid { background: #e8a317; }
+@media (prefers-color-scheme: dark) { .mcluster { border-color: #1c1c1e; } }
+
+/* Introduktion */
+.intro { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0,0,0,.45); padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.intro[hidden] { display: none; }
+.intro-card { background: var(--card, #fff); color: inherit; border-radius: 20px; padding: 22px 20px; max-width: 440px; width: 100%;
+  box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.intro-card h2 { margin: 10px 0 8px; }
+.intro-card .steps { padding-left: 20px; margin: 0 0 10px; line-height: 1.45; }
+.intro-card .steps li { margin-bottom: 8px; }
+.logo.big { color: #fff; width: 44px; height: 44px; font-size: 26px; line-height: 44px; border-radius: 12px; }
+.about { margin-top: 18px; border-top: 1px solid rgba(128,128,128,.25); padding-top: 12px; }
+.about h3 { margin: 0 0 6px; font-size: 16px; }
+.about p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+.advanced { margin-top: 10px; }
+button.link { background: none; border: 0; padding: 0; color: var(--go, #0a66d8); font: inherit; text-decoration: underline; cursor: pointer; }
+@media (prefers-color-scheme: dark) { .intro-card { background: #1c1c1e; } }
+
+.list li.tappable { cursor: pointer; }

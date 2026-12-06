@@ -86,9 +86,23 @@
 
     <footer class="foot">
       Karta: <a href="https://openfreemap.org">OpenFreeMap</a>. Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsgivare<span id="gbgCredit" hidden>, Göteborgs Stad</span><span id="nobilCredit" hidden>, laddplatser: <a href="https://nobil.no">NOBIL by Enova</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.sv">CC BY 4.0</a>, bearbetad av Parkera)</span>.
-      Testversion – kontrollera alltid skyltarna på plats.
+      Parkera beta – kontrollera alltid skyltarna på plats. <button type="button" class="link" id="aboutLink">Om Parkera</button>
     </footer>
   </main>
+
+  <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Parkera">
+    <div class="intro-card">
+      <div class="logo big">P</div>
+      <h2>Välkommen till Parkera</h2>
+      <ol class="steps">
+        <li><b>Skriv vart du ska</b> – eller tryck ➤ för att parkera där du är.</li>
+        <li><b>Välj hur länge du stannar.</b> Parkera läser skyltreglerna och visar bara platser där du får stå så länge – med priset uträknat.</li>
+        <li><b>Tryck Kör</b> för navigering och <b>Betala</b> för att öppna din parkeringsapp med zonkoden klar.</li>
+      </ol>
+      <p class="hint">Grönt = gratis, gult = avgift, grått = passar inte. Elbil eller tillstånd för rörelsehindrade? Slå på det under filtren.</p>
+      <button type="button" class="primary wide" id="introDone">Kom igång</button>
+    </div>
+  </div>
 
   <div class="sheet-bg" id="sheetBg" hidden></div>
   <section class="sheet" id="settings" hidden aria-label="Inställningar">
@@ -125,18 +139,28 @@
         <option value="2500">2,5 km</option>
       </select>
     </label>
-    <label>Göteborgs Stads data – APPID <small>(valfritt men rekommenderat)</small>
+    <div class="share">
+      <b>Dela Parkera</b>
+      <button type="button" class="ghost wide" id="shareBtn">Dela länk till appen</button>
+      <p class="hint" id="shareState"></p>
+    </div>
+    <details class="howto advanced">
+      <summary>Avancerat</summary>
+    <label>Egen nyckel till Göteborgs Stads data <small>(behövs inte – appen har redan nattens data)</small>
       <div class="row">
         <input id="appId" type="text" placeholder="Klistra in din APPID" spellcheck="false" autocapitalize="off" autocorrect="off">
         <button type="button" id="testKey" class="ghost">Testa</button>
       </div>
     </label>
     <p class="hint" id="gbgState">Ger kommunal gratisparkering med tidsgräns, avgiftsparkering med pris och ibland antal lediga platser. Gratis nyckel på <a href="https://data.goteborg.se/" target="_blank" rel="noopener">data.goteborg.se</a>.</p>
-    <div class="share">
-      <b>Dela appen med vänner</b>
-      <label class="toggle" id="shareKeyRow"><input type="checkbox" id="shareKey"> Ta med min nyckel i länken (så de får Göteborgs data direkt)</label>
-      <button type="button" class="ghost wide" id="shareBtn">Dela länk</button>
-      <p class="hint" id="shareState"></p>
+      <label class="toggle" id="shareKeyRow"><input type="checkbox" id="shareKey"> Ta med min nyckel när jag delar länken</label>
+    </details>
+    <div class="about">
+      <h3>Om Parkera</h3>
+      <p>Skriv vart du ska och få tre val direkt: kör ända fram, närmaste parkering eller närmaste gratisparkering. Appen läser skyltreglerna åt dig, räknar ut vad det kostar för den tid du stannar och startar navigering och betalning.</p>
+      <p><b>Integritet:</b> inga konton och ingen spårning. Dina inställningar och senaste sökningar sparas bara i telefonen. Det du skriver i sökfältet skickas till OpenStreetMaps adressökning för att ge förslag.</p>
+      <p><b>Data:</b> Göteborgs Stad (uppdateras varje natt), OpenStreetMap, NOBIL by Enova (laddplatser, CC BY 4.0) och handplockade anläggningar i kranskommunerna. Kontrollera alltid skyltarna på plats – appen kan ha fel.</p>
+      <p class="hint"><span id="appVersion"></span> · <a href="https://github.com/EliasSahli/parkera/issues/new" target="_blank" rel="noopener">Rapportera fel eller föreslå något</a> · <button type="button" class="link" id="replayIntro">Visa introduktionen</button></p>
     </div>
     <button class="primary wide" id="closeSettings" type="button">Klar</button>
   </section>

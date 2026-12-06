@@ -12,7 +12,7 @@ import {
 } from './sources.js';
 
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.12.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -444,6 +444,13 @@ function renderList() {
         <div class="m">${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång${cap}${p.operator && p.operator !== p.name ? ' · ' + escapeHtml(p.operator) : ''}</div>${priceTxt}${notes}
       </div>`;
     li.appendChild(actions(p, p.name, true));
+    // Tryck på platsen (inte på knappar/länkar) -> visa den på kartan
+    li.classList.add('tappable');
+    li.addEventListener('click', (e) => {
+      if (e.target.closest('a, button')) return;
+      $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => openPopupFor(p.id), 350);
+    });
     ul.appendChild(li);
   });
 }
@@ -656,6 +663,24 @@ paintHowto();
 $('radius').value = String(settings.radius);
 $('appId').value = settings.appId;
 $('settingsBtn').addEventListener('click', () => { paintShare(); openSettings(true); });
+$('appVersion').textContent = `Version ${APP_VERSION}`;
+$('aboutLink').addEventListener('click', () => {
+  paintShare();
+  openSettings(true);
+  document.querySelector('#settings .about').scrollIntoView({ block: 'start' });
+});
+
+// ---------- Introduktion första gången ----------
+function showIntro(show) { $('intro').hidden = !show; }
+$('introDone').addEventListener('click', () => { store.set('introSeen', true); showIntro(false); $('q').focus(); });
+$('replayIntro').addEventListener('click', () => { closeSettings(); showIntro(true); });
+if (!store.get('introSeen', false) && !new URLSearchParams(location.search).has('here')) showIntro(true);
+
+// Genväg från hemskärmen: "Parkera här" (manifest shortcut ?here=1)
+if (new URLSearchParams(location.search).has('here')) {
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => $('hereBtn').click(), 300);
+}
 $('sheetBg').addEventListener('click', () => ($('paySheet').hidden ? closeSettings() : closePay()));
 $('closeSettings').addEventListener('click', () => closeSettings());
 
