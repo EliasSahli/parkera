@@ -53,7 +53,7 @@ function unitText(u) {
 export function parsePark(html, url = '') {
   const text = htmlToText(html);
   const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
-  const name = h1 ? htmlToText(h1[1]) : null;
+  const name = h1 ? htmlToText(h1[1]).replace(/^Parkering på plats\s+/i, '').trim() : null;
   const dest = /destination=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i.exec(html);
   if (!name || !dest) return null;
   const lat = Number(dest[1]);
@@ -73,10 +73,14 @@ export function parsePark(html, url = '') {
     if (to && toU === 'dygn') price += ` Maxpris ${num(to[1])} kr/dygn.`;
   }
   const monthlyOnly = !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|månadskort/i.test(text)) ;
-  const typeLine = /(Parkeringshus|Garage|Underjordisk|Markparkering|Gatuparkering|Off-street underground|Multistorey|Off-street open|On-street)/i.exec(text);
-  const type = typeLine ? typeLine[1].toLowerCase() : '';
-  const garage = /hus|garage|underjord|underground|multistorey/.test(type) || /garage|p-hus|parkeringshus/i.test(name);
-  const closed = /stängt|låst|locked|closed/i.exec(text);
+  // Överst på sidan: namn, sedan typ ("Parkeringshus", "Utomhusparkering", "Garage" …) och adress
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const at = lines.findIndex((l) => l === name);
+  const type = at >= 0 ? (lines[at + 1] || '').toLowerCase() : '';
+  const address = at >= 0 && /\d{3} ?\d{2}/.test(lines[at + 2] || '') ? lines[at + 2] : null;
+  const garage = /parkeringshus|garage|underjord|p-däck|p-hus/.test(type) || /garage|p-hus|parkeringshus/i.test(name);
+  // Bara uttryckliga anmärkningar ("OBSERVERA att P-huset är stängt mellan 00.00-06.00")
+  const note = /(OBSERVERA[^\n]{5,160}|[^\n]{0,60}(?:stängt|låst) mellan[^\n]{3,60})/i.exec(text);
   return {
     id: `apcoa-${url.split('/').filter(Boolean).slice(-2).join('-') || name.toLowerCase().replace(/\W+/g, '-')}`,
     source: 'apcoa',
@@ -92,7 +96,7 @@ export function parsePark(html, url = '') {
     operator: 'Apcoa',
     easypark: /easypark/i.test(text),
     apcoaFlow: /apcoa\s*flow/i.test(text),
-    extra: closed ? text.slice(Math.max(0, closed.index - 60), closed.index + 80).replace(/\n/g, ' ').trim() : null,
+    extra: [address, note ? note[1].trim() : null].filter(Boolean).join(' · ') || null,
     sourceUrl: `${BASE}${url}`,
     monthlyOnly,
   };
@@ -125,8 +129,8 @@ export async function buildApcoa({ fetchImpl = fetch, pause = 1200, cities = CIT
           const p = parsePark(page, link);
           if (debug.samples.length < 3) {
             const t = htmlToText(page);
-            const i = t.search(/SEK|kr/);
-            debug.samples.push({ link, parsed: p, priceText: i >= 0 ? t.slice(Math.max(0, i - 120), i + 200) : null, hasDestination: /destination=/.test(page), h1: /<h1/i.test(page) });
+            const i = t.search(/Taxa|Pris|SEK|\d kr\b/);
+            debug.samples.push({ link, parsed: p, priceText: i >= 0 ? t.slice(Math.max(0, i - 200), i + 1500) : t.slice(0, 3000) });
           }
           if (p && !p.monthlyOnly) items.push(p);
         }

@@ -4,7 +4,7 @@ import { parsePark, parkLinks, htmlToText, buildApcoa } from '../scripts/build-a
 import { evaluate } from '../rules.js';
 import { prepare, fromOsm } from '../core.js';
 
-const page = (body) => `<html><body><h1>P-hus City, G&ouml;teborg</h1><p>Parkeringshus</p><p>&Ouml;stra Larmgatan 3-7, 411 07 G&ouml;teborg</p>
+const page = (body) => `<html><body><h1>Parkering på plats P-hus City, G&ouml;teborg</h1><p>P-hus City, G&ouml;teborg</p><p>Parkeringshus</p><p>&Ouml;stra Larmgatan 3-7, 411 07 G&ouml;teborg</p>
 <a href="https://www.google.com/maps/dir/?api=1&amp;hl=sv&amp;destination=57.7061,11.97152">Vägbeskrivning</a>${body}</body></html>`;
 
 test('Apcoa: sida tolkas till plats med pris, koordinater och EasyPark', () => {
