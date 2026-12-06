@@ -44,3 +44,11 @@ test('Licens: utan nät släpps man in max 7 dagar efter senaste godkända koll'
   assert.ok(!allowed((await verifyLicense({ token: lic.token, fetchImpl: down, lastOk: old, now })).state));
   assert.ok(!allowed((await verifyLicense({ token: lic.token, fetchImpl: down, lastOk: { ...recent, id: 'annan' }, now })).state), 'annan licens räknas inte');
 });
+
+test('Licens: koder innehåller bara bokstäver och siffror (kan inte kapas i länkar)', async () => {
+  for (let i = 0; i < 50; i++) {
+    const lic = await newLicense({ company: 'Ett Företag AB' });
+    assert.match(lic.token, /^[a-z0-9-]+\.[A-Za-z0-9]{32}$/);
+    assert.match(lic.id, /[a-z0-9]$/);
+  }
+});

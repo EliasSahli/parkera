@@ -76,12 +76,20 @@ export function slug(name) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
   return s.length >= 2 ? s : 'kund';
 }
-export function randomSecret(bytes = 24) {
-  const b = crypto.getRandomValues(new Uint8Array(bytes));
-  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+// Bara bokstäver och siffror: tecken som - och _ i slutet av en länk tappas ofta bort
+// när länken skickas i chatt, mejl eller sms – då blir koden fel.
+const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+export function randomSecret(length = 32) {
+  const out = [];
+  while (out.length < length) {
+    for (const b of crypto.getRandomValues(new Uint8Array(length))) {
+      if (b < 248 && out.length < length) out.push(ALNUM[b % 62]); // 248 = 4·62: ingen snedfördelning
+    }
+  }
+  return out.join('');
 }
 export async function newLicense({ company, expires = null, now = new Date() }) {
-  const suffix = randomSecret(3).toLowerCase().replace(/[^a-z0-9]/g, 'x').slice(0, 4);
+  const suffix = randomSecret(4).toLowerCase();
   const id = `${slug(company)}-${suffix}`;
   const secret = randomSecret();
   const record = {
