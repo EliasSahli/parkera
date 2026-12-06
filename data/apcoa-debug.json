@@ -21,76 +21,36 @@
  },
  "samples": [
   {
-   "link": "/hitta-parkering/parkering/goeteborg/p-hus-city-goeteborg",
-   "parsed": {
-    "id": "apcoa-goeteborg-p-hus-city-goeteborg",
-    "source": "apcoa",
-    "name": "P-hus City, Göteborg",
-    "kind": "Parkeringshus / anläggning",
-    "lat": 57.7061,
-    "lon": 11.97152,
-    "fee": "paid",
-    "price": "40 kr/tim mån-lör 06-18. 15 kr/tim sön 11-22. 15 kr/tim alla dagar 18-22. Övrig tid: 30 kr/tim. Maxpris 280 kr/dygn.",
-    "priceFrom": false,
-    "maxStay": null,
-    "capacity": 450,
-    "access": "public",
-    "operator": "Apcoa",
-    "easypark": false,
-    "apcoaFlow": true,
-    "extra": "Östra Larmgatan 3-7, 411 07 Göteborg · OBSERVERA att du behöver aktivera \"AUTOMATISK DEBITERING\" under \"PROFIL OCH BETALSÄTT\" I FLOW-appen",
-    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/p-hus-city-goeteborg",
-    "monthlyOnly": false
-   },
-   "priceText": "lördag \n00:00 - 00:00 \nsöndag \n00:00 - 00:00 \nTjänster på parkeringsområdet\nTotalt antal platser \n450 \nTjänster på parkeringsområdet \nLediga platser\nTotalt antal platser \n450 \nTjänstealternativ\nANPR \nPriser och betalning\nper påbörjad timme \nfrån 15,00 kr\nmaxtaxa\ntill 280,00 kr\nPriser och betalning \nParkeringstaxor\nMåndag-lördag 06:00-18:00\n40 kr per påbörjad timme\nSöndag 11:00-22:00\n15 kr per påbörjad timme\nKvällar 18:00-22:00\n15 kr per påbörjad timme\nÖvrig tid: \n30 kr per påbörjad timme\n280 kr maxtaxa\nVill du hyra en p-plats här? Besök www.hyra.apcoa.se \nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nOBSERVERA att du behöver aktivera \"AUTOMATISK DEBITERING\" under \"PROFIL OCH BETALSÄTT\" I FLOW-appen\nVar parkerar du i P-hus City i Göteborg?\nP-hus City ligger på Östra Larmgatan 3-7 i centrala Göteborg, ett parkeringshus med 450 platser som är öppet dygnet runt. Parkeringen är biljettlös, så du kör rakt in utan att stanna vid en bom.\nEtt stort p-hus mitt i innerstaden\n450 platser gör P-hus City till ett av de större parkeringshusen i Göteborgs centrala delar. Det är den praktiska skillnaden mot gatuparkering i innerstaden: du behöver inte köra runt kvarteren och leta, och bilen står under tak oavsett väder. Läget på Östra Larmgatan sätter dig inom gångavstånd till både Nordstan och Avenyn-hållet.\nKameraparkering utan bom\nRegistreringsskylten läses av när du kör in och när du kör ut, och parkeringen kan därför inte startas eller stoppas manuellt. Du betalar i efterhand inom 72 timmar &mdash; i automat, p"
+   "link": "/hitta-parkering/parkering/goeteborg/karl-johansgatan-158",
+   "priceText": "(ingen prisrubrik)"
   },
   {
-   "link": "/hitta-parkering/parkering/goeteborg/brf-bjoerndammsterassen",
-   "parsed": {
-    "id": "apcoa-goeteborg-brf-bjoerndammsterassen",
-    "source": "apcoa",
-    "name": "Brf Björndammsterassen",
-    "kind": "Parkeringsplats",
-    "lat": 57.73148,
-    "lon": 12.10817,
-    "fee": "paid",
-    "price": "5 kr/tim alla dagar 00-24.",
-    "priceFrom": false,
-    "maxStay": null,
-    "capacity": 90,
-    "access": "public",
-    "operator": "Apcoa",
-    "easypark": false,
-    "apcoaFlow": true,
-    "extra": "Björndammsterrassen 9, 433 41 Göteborg",
-    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/brf-bjoerndammsterassen",
-    "monthlyOnly": false
-   },
-   "priceText": "0 \nfredag \n00:00 - 00:00 \nlördag \n00:00 - 00:00 \nsöndag \n00:00 - 00:00 \nTjänster på parkeringsområdet\nTotalt antal platser \n90 \nTjänster på parkeringsområdet \nLediga platser\nTotalt antal platser \n90 \nPriser och betalning\nper påbörjad timme \nfrån 5,00 kr\nperiodbiljett 30-dagar\ntill 600,00 kr\nPriser och betalning \nParkeringstaxor\n5 kr per påbörjad timme\n50 kr periodbiljett 24-tim\n200 kr periodbiljett 7-dagar\n600 kr priodbiljett 30-dagar \nBetalningsalternativ\nKontanter \nKreditkort \nApp \nSMS \nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nKorttidsparkering i Furulund, Göteborg. \nVar parkerar du vid Brf Björndammsterassen?\nVid Brf Björndammsterassen parkerar du på Björndammsterrassen 9, 433 41 Göteborg. Parkeringen har 90 platser och är öppen dygnet runt. Utöver timtaxan finns periodbiljetter för 24 timmar, 7 dagar och 30 dagar. Parkeringen betalar du i APCOA FLOW-appen.\nVad kostar parkeringen?\nAktuell timtaxa och aktuella priser för periodbiljetter ser du i APCOA FLOW innan du startar, så det finns inga överraskningar när du kommer tillbaka till bilen.\nDet här är bra att känna till\nParkeringen ligger i markplan, så du kör rakt in utan ramper. Det finns ingen stängningstid att planera efter. Blir det längre än tänkt sköts förlängningen i APCOA FLOW.\nBor du i området?\nDet här är en bostadsnära parkering snarare än ett besöksmål, och villkoren kan skilja sig mellan boende och gäster. Kontrollera skyltningen på plats innan du ställer bilen.\nVart kör du om det är fullt?\nNärmaste alternativ är Allum med 1647 p"
+   "link": "/hitta-parkering/parkering/goeteborg/kungsgaraget",
+   "priceText": "Priser och betalning\nper påbörjad 45 minutersperiod \nfrån 54,00 kr\nper dygn\ntill 620,00 kr\nPriser och betalning \nParkeringstaxor\nAvgift alla dagar:\n54 kr / per påbörjad 45 minuter\nPeriodbiljetter: \n620 kr / 24 timmar. \nOBS: Garaget är låst mellan 23:00 - 07:00 \nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nCentral parkering i Göteborg med gångavstånd till Göteborgs Stads kontaktscenter och Göteborgs Stadsmuseum\nVar parkerar du i Kungsgaraget?\nI Kungsgaraget parkerar du på Ekelundsgatan 5-7, 411 18 Göteborg. Parkeringskällaren är öppen dygnet runt. Utöver den löpande taxan finns en periodbiljett för 24 timmar. Betalningen gör du med mobilen i APCOA FLOW.\nVad kostar parkeringen?\nAktuell taxa och aktuellt pris för 24-"
   },
   {
-   "link": "/hitta-parkering/parkering/goeteborg/fiskhamnsgatan-2",
-   "parsed": {
-    "id": "apcoa-goeteborg-fiskhamnsgatan-2",
-    "source": "apcoa",
-    "name": "Fiskhamnsgatan 2",
-    "kind": "Parkeringsplats",
-    "lat": 57.69784,
-    "lon": 11.92415,
-    "fee": "paid",
-    "price": "30 kr/tim mån-fre 07-17.30. Övrig tid: 0 kr/tim.",
-    "priceFrom": false,
-    "maxStay": "4 tim",
-    "capacity": 8,
-    "access": "public",
-    "operator": "Apcoa",
-    "easypark": false,
-    "apcoaFlow": true,
-    "extra": "Fiskhamnsgatan 2, 414 58 Göteborg",
-    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/fiskhamnsgatan-2",
-    "monthlyOnly": false
-   },
-   "priceText": "isdag \n07:00 - 17:30 \nonsdag \n07:00 - 17:30 \ntorsdag \n07:00 - 17:30 \nfredag \n07:00 - 17:30 \nlördag \nStängt \nsöndag \nStängt \nTjänster på parkeringsområdet\nTjänster på parkeringsområdet \nLediga platser\nPriser och betalning\nper påbörjad timme \nfrån 30,00 kr\nPriser och betalning \nParkeringstaxor\nmåndag-fredag 07.00-17.30 \n30 kr per påbörjad timme\növrig tid fri parkering \nOBS max parkeringstid 4 timmar \nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nVar parkerar du på Fiskhamnsgatan 2?\nFiskhamnsgatan 2 är en utomhusparkering i Göteborg (414 58 Göteborg) med 8 platser. Den är öppen vardagar 07:00-17:30 och lördag-söndag dygnet runt.\nEn liten parkering &mdash; kontrollera tillgängligheten\nParkeringen har 8 platser, vilket är få. Det gör den mer användbar för planerade ärenden än som förstahandsval en hektisk dag.\nBra att veta inför utflykten\nEn solig dag fylls platsen tidigt, så kom i god tid om du vill stå nära. Blir besöket längre än planerat förlänger du parkeringen i APCOA FLOW.\nSå fungerar betalningen\nDu startar parkeringen när du ställer bilen och avslutar den när du kör därifrån.\nVart kör du om det är fullt?\nNärmaste alternativ är Klareborgsgatan 16 med 8 platser i Göteborg. Därutöver finns Kolumbusgatan 5 med 40 platser. Kontrollera gärna vilken som har plats innan du kör vidare.\nSe också parkering i Göteborg och Klareborgsgatan 16 &mdash; eller hitta parkering hos APCOA .\nVanliga frågor\nExpandera alla\nFäll ihop alla\nAll sections are already expanded\nAll sections are already collapsed\nVilka tider är"
+   "link": "/hitta-parkering/parkering/goeteborg/otterhaellegaraget",
+   "priceText": "Priser och betalning\nVisa priser\nPriser och betalning \nParkeringstaxor\nPrivat 1575 SEK ex.moms pe mån\nFöretag 2450 SEK ex.moms per mån\nReserverad företag 2340 SEK ex.moms per mån\nBrf Lilla Torg 1400 SEK ex.moms per mån\nBryggan uteplats 2450 SEK ex.moms per mån\nMC-plats 840 SEK ex.moms per mån\nCentral parkering i Göreborg med gångavstånd till Citysjukhuset\nVar parkerar du i Otterhällegaraget?\nOtterhällegaraget ligger på Otterhällegatan 6, 411 18 Göteborg. Parkeringen har en plats och är öppen dygnet runt. Parkeringen betalar du i APCOA FLOW-appen.\nLäget\nParkeringen ligger alldeles intill hotellet Comfort Hotel Göteborg. Även Jonas Alströmer och Elite Plaza finns i närområdet. Det gör den användbar om du har ärenden där.\nVart kör du om det är fullt?\nKungsgaraget ligger närmast med en plats. Därutöver finns P-hus City, Göteborg med 450 platser.\nSe också parkering i Göteborg och Kungsgaraget"
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/lunden-811",
+   "priceText": "Priser och betalning\nper påbörjad 45 minutersperiod \nfrån 4,00 kr\nPriser och betalning \nParkeringstaxor\n4 kr per påbörjad 45 minutersperiod\nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nVar parkerar du på Lunden 8:11?\nLunden 8:11 ligger på Lundgatan 6, 416 61 Göteborg. Parkeringen har 100 platser och är öppen dygnet runt. Parkeringen betalar du i APCOA FLOW-appen.\nLäget\nParkeringen ligger en kort promenad från parken Sankt Pauli kyrkoplan. Även Elementens kamp finns i närområdet. Det gör den användbar om du har ärenden där.\nVart kör du om det är fullt?\nDanska Vägen 76 ligger närmast med 5 platser. Därutöver finns Mäster Johansgatan 14-16 med 5 platser.\nSe också parkering i Göteborg och Danska Vägen 76 &mdash; eller"
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/von-utfallsgatan-16",
+   "priceText": "(ingen prisrubrik)"
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/stjaernbildsgatan-13-22",
+   "priceText": "Priser och betalning\nper påbörjad 45 minutersperiod \nfrån 6,00 kr\nperiodbiljett 24-tim\ntill 70,00 kr\nPriser och betalning \nParkeringstaxor\n6 kr per påbörjad 45 minutersperiod 70 kr periodbiljett 24-tim\nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nVar parkerar du på Stjärnbildsgatan 13-22?\nPå Stjärnbildsgatan 13-22 parkerar du på Stjärnbildsgatan 13-22, 415 67 Göteborg. Parkeringen är öppen dygnet runt. Det finns även en periodbiljett för 24 timmar.\nSå mycket kostar det\nAktuell taxa och priset för periodbiljetten framgår i appen.\nSå fungerar den biljettlösa parkeringen\nParkeringen är biljettlös: kameran registrerar bilen vid infarten och igen vid utfarten. Betalningen gör du inom 72 timmar, enklast genom att slå på"
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/bjoerklundabacken",
+   "priceText": "Priser och betalning\nper påbörjad timme \nfrån 15,00 kr\n80,00 kr\nPriser och betalning \nParkeringstaxor\nAvgift alla dagar:\n15 kr / Per påbörjad timme.\nPeriodbiljetter:\n80 kr / 24 Timmar\nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nVar parkerar du vid Björklundabacken?\nBjörklundabacken ligger på Björklundabacken, 436 57 Göteborg. Det är en utomhusparkering, öppen dygnet runt. Utöver timtaxan finns en periodbiljett för 24 timmar. Du hanterar parkeringen i APCOA FLOW-appen.\nSe också parkering i Göteborg och P-hus City, Göteborg &mdash; eller hitta parkering hos APCOA .\nVanliga frågor\nExpandera alla\nFäll ihop alla\nAll sections are already expanded\nAll sections are already collapsed\nVad kostar det att parkera vid Björklu"
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/framnaesgatan-20",
+   "priceText": "Priser och betalning\nper påbörjad 45 minuter \nFrån 3,00 kr\nperiodbiljett 30-dagar\nTill 8,00 kr\nPriser och betalning \nParkeringstaxor\n8 kr / per påbörjad 45 minuter 08:00-18:00\n3 kr / per påbörjad 45 minuter 18:00-08:00\nPeriodbiljetter:\n950 kr periodbiljetter 30-dagar\nEnklare parkering\nMed appen APCOA FLOW har du full kontroll över parkeringen, direkt i mobilen. Alla nödvändiga funktioner för att hitta eller betala för parkering finns lätt tillgängligt i appen.\nLadda ner FLOW-appen nu!\nVar parkerar du på Framnäsgatan 20?\nPå Framnäsgatan 20 parkerar du på Framnäsgatan 20, 412 64 Göteborg. Parkeringen har 30 platser och är öppen dygnet runt. Utöver den löpande taxan finns en periodbiljett för 30 dagar. Du hanterar parkeringen i APCOA FLOW-appen.\nPris och periodbiljetter\nAktuell taxa och aktuellt pris för 30-dagarsbiljetten ser du i APCOA FLOW innan du startar, så det finns inga överraskning"
   }
  ]
 }
