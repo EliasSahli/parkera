@@ -1,2 +1,2 @@
-{ "name": "parkera", "version": "1.3.1", "private": true, "type": "module",
+{ "name": "parkera", "version": "1.3.2", "private": true, "type": "module",
   "scripts": { "test": "node --test tests/*.test.js" } }

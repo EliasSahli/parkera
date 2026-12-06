@@ -21,7 +21,7 @@ if (window.top !== window.self) {
   throw new Error('Parkera kan inte visas i en ram');
 }
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -372,8 +372,34 @@ function render() {
       : emptyCard('free', '0', 'Närmaste gratis', wait || `Ingen gratisparkering för ${fmtDuration(state.dur)} inom ${formatDistance(Number(settings.radius))}`),
   );
 
+  opts.append(coverageNote());
+
   renderList();
   renderMap(nearest, nearestFree);
+}
+
+// Ärlig om vad "närmast" betyder: närmast bland de platser appen känner till
+const SOURCE_NAMES = { gbg: 'Göteborgs Stad', apcoa: 'Apcoa', aimo: 'Aimo Park', osm: 'OpenStreetMap', curated: 'handplockade anläggningar', nobil: 'NOBIL' };
+function coverageNote() {
+  const used = [...new Set(state.all.map((p) => p.source))].filter((s) => SOURCE_NAMES[s]);
+  const order = ['gbg', 'apcoa', 'aimo', 'curated', 'osm'];
+  const names = order.filter((s) => used.includes(s)).map((s) => SOURCE_NAMES[s]);
+  const p = document.createElement('p');
+  p.className = 'cover-note';
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} och ${names.at(-1)}` : names[0] || 'öppna källor';
+  p.append(`Närmast bland ${state.all.length} kända platser från ${list}. Privata ytor och nya platser kan saknas. `);
+  const a = document.createElement('a');
+  a.href = missingReportUrl(state.dest);
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  a.textContent = 'Saknas en parkering? Tipsa';
+  p.append(a);
+  return p;
+}
+function missingReportUrl(dest) {
+  const body = ['**Vilken parkering saknas?**', '(namn eller adress, gärna pris och tider från skylten)', '', '---',
+    `Sökt mål: ${dest?.label || ''}`, `Position: ${dest?.lat?.toFixed?.(5)}, ${dest?.lon?.toFixed?.(5)}`, `Appversion: ${APP_VERSION}`].join('\n');
+  return `https://github.com/EliasSahli/parkera/issues/new?${new URLSearchParams({ title: `Saknad parkering nära ${dest?.label || ''}`.slice(0, 120), body, labels: 'saknad-plats' })}`;
 }
 
 function metaLine(p) {

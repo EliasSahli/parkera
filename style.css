@@ -376,3 +376,6 @@ textarea.bi { resize: vertical; }
 @media (min-width: 820px) { .sheet.biz { left: auto; right: 12px; top: 12px; bottom: 12px; width: 460px; border-radius: 16px; margin: 0; } }
 a.ghost { color: var(--go); background: var(--fill); font: 600 15px var(--font); }
 .bcard .ghost, .bcard a.ghost { background: var(--card); }
+
+.cover-note { margin: 2px 4px 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.cover-note a { color: var(--go); }
