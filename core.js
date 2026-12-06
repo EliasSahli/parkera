@@ -164,7 +164,7 @@ export function borrowShapes(parkings) {
   const used = new Set();
   const out = parkings.filter(Boolean).map((p) => {
     if (p.source === 'curated' && p.osmId) used.add(p.osmId); // samma anläggning som OSM-ytan
-    if (!['gbg', 'curated', 'apcoa'].includes(p.source) || hasShape(p.geom)) return p;
+    if (!['gbg', 'curated', 'apcoa', 'aimo'].includes(p.source) || hasShape(p.geom)) return p;
     // Punkten inuti en yta, annars närmaste yta vars kant ligger inom 35 m (t.ex. punkt vid infarten)
     let area = areas.find((a) => !used.has(a.id) && pointInGeom(p.lon, p.lat, a.geom));
     if (!area) {
@@ -301,6 +301,13 @@ export const PAY_APPS = {
     open: 'https://www.parkster.com/app',
     ios: 'https://apps.apple.com/se/app/id533140250',
     android: 'https://play.google.com/store/search?q=Parkster&c=apps',
+  },
+  aimo: {
+    name: 'Aimo',
+    open: null,
+    ios: 'https://apps.apple.com/se/app/id1580733496',
+    android: 'https://play.google.com/store/search?q=Aimo%20Park&c=apps',
+    only: true, // bara för Aimo Parks anläggningar
   },
   apcoaflow: {
     name: 'APCOA FLOW',

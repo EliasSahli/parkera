@@ -275,6 +275,8 @@ async function near(file, lat, lon, radius) {
 export const fetchCurated = (lat, lon, radius) => near('curated.json', lat, lon, radius);
 // Apcoas anläggningar (från apcoa.se, hämtas veckovis av nattjobbet)
 export const fetchApcoa = (lat, lon, radius) => near('apcoa.json', lat, lon, radius);
+// Aimo Parks anläggningar (f.d. Q-Park, från aimopark.se, veckovis)
+export const fetchAimo = (lat, lon, radius) => near('aimo.json', lat, lon, radius);
 
 // Har Göteborgsdatan något i närheten? (styr skylten "begränsad data här")
 export async function gbgCoverage(lat, lon, radiusM = 1500) {

@@ -19,6 +19,7 @@ on:
       - 'data/curated-source.json'
       - 'scripts/build-nobil.mjs'
       - 'scripts/build-apcoa.mjs'
+      - 'scripts/build-aimo.mjs'
       - 'nobil.js'
 
 permissions:
@@ -61,6 +62,11 @@ jobs:
       - name: Apcoa
         continue-on-error: true
         run: node scripts/build-apcoa.mjs
+
+      # Aimo Park (f.d. Q-Park) från aimopark.se (veckovis)
+      - name: Aimo Park
+        continue-on-error: true
+        run: node scripts/build-aimo.mjs
 
       - name: Handplockade anläggningar
         continue-on-error: true
