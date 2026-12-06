@@ -105,6 +105,8 @@ export function tariffText(text) {
     else if (hasWhen) pendingWhen = whenText(line);
   }
   if (!rows.length) return { price: null, maxStay };
+  // Bara "Övrig tid" i tabellen = samma pris hela tiden
+  if (rows.every((r) => r.startsWith('Övrig tid:'))) rows.splice(0, rows.length, rows[0].replace('Övrig tid: ', '').replace(/\.$/, ' alla dagar 00-24.'));
   if (cap) rows.push(`Maxpris ${cap} kr/dygn.`);
   return { price: rows.join(' '), maxStay };
 }
@@ -189,10 +191,11 @@ export async function buildApcoa({ fetchImpl = fetch, pause = 1200, cities = CIT
         const page = await get(`${BASE}${link}`, fetchImpl);
         if (page) {
           const p = parsePark(page, link);
-          if (debug.samples.length < 3) {
+          // Felsökning: sidor där priset inte gick att tolka
+          if (p && !p.price && !p.monthlyOnly && debug.samples.length < 8) {
             const t = htmlToText(page);
-            const i = t.search(/Taxa|Pris|SEK|\d kr\b/);
-            debug.samples.push({ link, parsed: p, priceText: i >= 0 ? t.slice(Math.max(0, i - 200), i + 1500) : t.slice(0, 3000) });
+            const i = t.search(/Priser och betalning/);
+            debug.samples.push({ link, priceText: i >= 0 ? t.slice(i, i + 900) : '(ingen prisrubrik)' });
           }
           if (p && !p.monthlyOnly) items.push(p);
         }
