@@ -68,6 +68,8 @@ export function fromOsm(el) {
     geom,
     access: access === 'customers' ? 'customers' : 'public',
     operator: t.operator || null,
+    // Betalning med EasyPark enligt OSM (payment:easypark=yes, payment:app=*easypark* m.fl.)
+    easypark: Object.entries(t).some(([k, v]) => /^payment:/.test(k) && (/easypark/i.test(k) ? v === 'yes' : /easypark/i.test(v))),
   };
 }
 
@@ -162,7 +164,7 @@ export function borrowShapes(parkings) {
   const used = new Set();
   const out = parkings.filter(Boolean).map((p) => {
     if (p.source === 'curated' && p.osmId) used.add(p.osmId); // samma anläggning som OSM-ytan
-    if ((p.source !== 'gbg' && p.source !== 'curated') || hasShape(p.geom)) return p;
+    if (!['gbg', 'curated', 'apcoa'].includes(p.source) || hasShape(p.geom)) return p;
     // Punkten inuti en yta, annars närmaste yta vars kant ligger inom 35 m (t.ex. punkt vid infarten)
     let area = areas.find((a) => !used.has(a.id) && pointInGeom(p.lon, p.lat, a.geom));
     if (!area) {
@@ -175,7 +177,8 @@ export function borrowShapes(parkings) {
     }
     if (!area) return p;
     used.add(area.id);
-    return { ...p, geom: area.geom, capacity: p.capacity ?? area.capacity };
+    // Apcoa och OSM beskriver samma plats: behåll Apcoas pris men OSM:s form och betalsätt
+    return { ...p, geom: area.geom, capacity: p.capacity ?? area.capacity, easypark: p.easypark || area.easypark };
   });
   return out.filter((p) => !used.has(p.id));
 }

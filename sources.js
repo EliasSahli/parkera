@@ -258,17 +258,23 @@ export async function fetchChargers(lat, lon, radius) {
   return lists.flat().filter((p) => haversine(lat, lon, p.lat, p.lon) <= radius + 60);
 }
 
-// ---------- Handplockade anläggningar i kranskommunerna (data/curated.json) ----------
-let curatedPromise = null;
-export async function fetchCurated(lat, lon, radius) {
-  if (!curatedPromise) {
-    curatedPromise = fetch('data/curated.json', { cache: 'no-cache' })
+// ---------- Små färdiga datafiler: handplockade anläggningar och Apcoa ----------
+const staticFiles = new Map();
+function staticItems(file) {
+  if (!staticFiles.has(file)) {
+    staticFiles.set(file, fetch(`data/${file}`, { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => d.items || [])
-      .catch(() => []);
+      .then((d) => (Array.isArray(d.items) ? d.items : []))
+      .catch(() => []));
   }
-  return (await curatedPromise).filter((p) => haversine(lat, lon, p.lat, p.lon) <= radius + 60);
+  return staticFiles.get(file);
 }
+async function near(file, lat, lon, radius) {
+  return (await staticItems(file)).filter((p) => Number.isFinite(p.lat) && haversine(lat, lon, p.lat, p.lon) <= radius + 60);
+}
+export const fetchCurated = (lat, lon, radius) => near('curated.json', lat, lon, radius);
+// Apcoas anläggningar (från apcoa.se, hämtas veckovis av nattjobbet)
+export const fetchApcoa = (lat, lon, radius) => near('apcoa.json', lat, lon, radius);
 
 // Har Göteborgsdatan något i närheten? (styr skylten "begränsad data här")
 export async function gbgCoverage(lat, lon, radiusM = 1500) {

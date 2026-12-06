@@ -18,6 +18,7 @@ on:
       - 'scripts/build-curated.mjs'
       - 'data/curated-source.json'
       - 'scripts/build-nobil.mjs'
+      - 'scripts/build-apcoa.mjs'
       - 'nobil.js'
 
 permissions:
@@ -55,6 +56,11 @@ jobs:
         env:
           NOBIL_KEY: ${{ secrets.NOBIL_KEY }}
         run: node scripts/build-nobil.mjs
+
+      # Apcoas anläggningar från apcoa.se (veckovis, skriptet hoppar över om datan är färsk)
+      - name: Apcoa
+        continue-on-error: true
+        run: node scripts/build-apcoa.mjs
 
       - name: Handplockade anläggningar
         continue-on-error: true

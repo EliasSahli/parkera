@@ -1,0 +1,156 @@
+// Hämtar Apcoas parkeringar i Göteborgsregionen från apcoa.se (offentliga sidor, robots.txt tillåter)
+// och sparar dem som data/apcoa.json. Körs högst en gång i veckan, en sida åt gången med paus,
+// och anger vem vi är i User-Agent. Rena månadsplatser (hyrda platser) tas inte med.
+//
+//   node scripts/build-apcoa.mjs           (hoppar över om filen är yngre än 6 dagar)
+//   FORCE=1 node scripts/build-apcoa.mjs
+import { readFile, writeFile } from 'node:fs/promises';
+
+const OUT = new URL('../data/apcoa.json', import.meta.url);
+const DEBUG = new URL('../data/apcoa-debug.json', import.meta.url);
+const BASE = 'https://www.apcoa.se';
+const UA = 'parkera-bot/1.0 (+https://github.com/EliasSahli/parkera; veckovis, en sida i taget)';
+export const CITIES = [
+  'goeteborg', 'moelndal', 'partille', 'kungsbacka', 'kungaelv', 'lerum', 'haerryda', 'moelnlycke',
+  'ale', 'oeckeroe', 'stenungsund', 'alingsaas', 'landvetter', 'saevedalen', 'askim', 'torslanda', 'hisings-backa', 'vaestra-froelunda',
+];
+const REGION = { south: 57.3, north: 58.15, west: 11.5, east: 12.7 };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- tolkning (ren, testbar) ----------
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ', aring: 'å', auml: 'ä', ouml: 'ö', Aring: 'Å', Auml: 'Ä', Ouml: 'Ö' };
+export function htmlToText(html) {
+  return String(html)
+    .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|dt|dd|td|th|section)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(#?\w+);/g, (m, e) => (e.startsWith('#') && /^#\d+$/.test(e) ? String.fromCharCode(Number(e.slice(1))) : ENT[e] ?? m))
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/\n\s*/g, '\n')
+    .trim();
+}
+
+export function parkLinks(html, city) {
+  const re = new RegExp(`href="((?:https://www\\.apcoa\\.se)?/hitta-parkering/parkering/${city}/[a-z0-9-]+)/?"`, 'g');
+  const out = new Set();
+  for (const m of String(html).matchAll(re)) out.add(m[1].replace(BASE, ''));
+  return [...out];
+}
+
+const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.'));
+// "SEK 54.00 per 45 minuter" / "54 kr per påbörjad timme" -> "54 kr/45 min"
+function unitText(u) {
+  const t = u.toLowerCase();
+  const m = /(\d+)\s*min/.exec(t);
+  if (m) return `${m[1]} min`;
+  if (/timme|tim\b|h\b|hour/.test(t)) return 'tim';
+  if (/dygn|dag|24 ?h|day/.test(t)) return 'dygn';
+  if (/vecka|7 ?dag/.test(t)) return 'vecka';
+  if (/månad|30 ?dag|month/.test(t)) return 'månad';
+  return null;
+}
+
+export function parsePark(html, url = '') {
+  const text = htmlToText(html);
+  const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
+  const name = h1 ? htmlToText(h1[1]) : null;
+  const dest = /destination=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/i.exec(html);
+  if (!name || !dest) return null;
+  const lat = Number(dest[1]);
+  const lon = Number(dest[2]);
+  if (lat < REGION.south || lat > REGION.north || lon < REGION.west || lon > REGION.east) return null;
+
+  const spaces = /(?:Totalt antal platser|Antal platser|Totala platser|Total Spaces)\s*:?\s*(\d{1,5})/i.exec(text);
+  // Sammanfattningsraden: "Från SEK 54.00 per 45 minuter … till SEK 620.00 per dag"
+  const from = /fr[åa]n\s*(?:SEK\s*)?(\d+(?:[.,]\d+)?)\s*(?:kr|SEK)?\s*(?:per\s+)?(?:påbörjad(?:e)?\s+)?([0-9]*\s*(?:minuter|min|timme|timmar|tim|dygn|dag|vecka|månad))/i.exec(text);
+  const to = /till\s*(?:SEK\s*)?(\d+(?:[.,]\d+)?)\s*(?:kr|SEK)?\s*(?:per\s+)?(?:påbörjad(?:e)?\s+)?([0-9]*\s*(?:minuter|min|timme|timmar|tim|dygn|dag|vecka|månad|[0-9]+\s*dagar))/i.exec(text);
+  const fromU = from ? unitText(from[2]) : null;
+  const toU = to ? unitText(to[2]) : null;
+  const shortTerm = fromU && /min|tim/.test(fromU);
+  let price = null;
+  if (shortTerm) {
+    price = `${num(from[1])} kr/${fromU} alla dagar 00-24.`;
+    if (to && toU === 'dygn') price += ` Maxpris ${num(to[1])} kr/dygn.`;
+  }
+  const monthlyOnly = !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|månadskort/i.test(text)) ;
+  const typeLine = /(Parkeringshus|Garage|Underjordisk|Markparkering|Gatuparkering|Off-street underground|Multistorey|Off-street open|On-street)/i.exec(text);
+  const type = typeLine ? typeLine[1].toLowerCase() : '';
+  const garage = /hus|garage|underjord|underground|multistorey/.test(type) || /garage|p-hus|parkeringshus/i.test(name);
+  const closed = /stängt|låst|locked|closed/i.exec(text);
+  return {
+    id: `apcoa-${url.split('/').filter(Boolean).slice(-2).join('-') || name.toLowerCase().replace(/\W+/g, '-')}`,
+    source: 'apcoa',
+    name,
+    kind: garage ? 'Parkeringshus / anläggning' : 'Parkeringsplats',
+    lat: Math.round(lat * 1e5) / 1e5,
+    lon: Math.round(lon * 1e5) / 1e5,
+    fee: price ? 'paid' : 'unknown',
+    price,
+    priceFrom: Boolean(price),
+    capacity: spaces && Number(spaces[1]) > 1 ? Number(spaces[1]) : null, // "1" står ofta fel på sidan
+    access: 'public',
+    operator: 'Apcoa',
+    easypark: /easypark/i.test(text),
+    apcoaFlow: /apcoa\s*flow/i.test(text),
+    extra: closed ? text.slice(Math.max(0, closed.index - 60), closed.index + 80).replace(/\n/g, ' ').trim() : null,
+    sourceUrl: `${BASE}${url}`,
+    monthlyOnly,
+  };
+}
+
+// ---------- hämtning ----------
+async function get(url, fetchImpl) {
+  const res = await fetchImpl(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'sv-SE,sv' } });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+  return res.text();
+}
+
+export async function buildApcoa({ fetchImpl = fetch, pause = 1200, cities = CITIES } = {}) {
+  const seen = new Set();
+  const items = [];
+  const debug = { cities: {}, samples: [] };
+  for (const city of cities) {
+    let html;
+    try { html = await get(`${BASE}/hitta-parkering/parkering/${city}`, fetchImpl); } catch (e) { debug.cities[city] = e.message; continue; }
+    await sleep(pause);
+    if (!html) { debug.cities[city] = 404; continue; }
+    const links = parkLinks(html, city).filter((l) => !seen.has(l));
+    debug.cities[city] = links.length;
+    for (const link of links) {
+      seen.add(link);
+      try {
+        const page = await get(`${BASE}${link}`, fetchImpl);
+        if (page) {
+          const p = parsePark(page, link);
+          if (debug.samples.length < 3) {
+            const t = htmlToText(page);
+            const i = t.search(/SEK|kr/);
+            debug.samples.push({ link, parsed: p, priceText: i >= 0 ? t.slice(Math.max(0, i - 120), i + 200) : null, hasDestination: /destination=/.test(page), h1: /<h1/i.test(page) });
+          }
+          if (p && !p.monthlyOnly) items.push(p);
+        }
+      } catch (e) { debug.samples.length < 6 && debug.samples.push({ link, error: e.message }); }
+      await sleep(pause);
+    }
+  }
+  return { generated: new Date().toISOString(), source: 'apcoa.se', count: items.length, items, debug };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  let old = null;
+  try { old = JSON.parse(await readFile(OUT, 'utf8')); } catch { /* första gången */ }
+  if (!process.env.FORCE && old && Date.now() - Date.parse(old.generated) < 6 * 864e5) {
+    console.log(`Apcoa: senast hämtat ${old.generated} – hoppar över (veckovis).`);
+    process.exit(0);
+  }
+  const out = await buildApcoa();
+  await writeFile(DEBUG, JSON.stringify(out.debug, null, 1));
+  if (!out.items.length) {
+    console.error('Apcoa: inga anläggningar tolkades – behåller den gamla filen. Se data/apcoa-debug.json');
+    process.exit(0);
+  }
+  delete out.debug;
+  await writeFile(OUT, JSON.stringify(out));
+  console.log(`Apcoa: ${out.count} anläggningar`);
+}

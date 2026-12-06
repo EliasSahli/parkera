@@ -11,7 +11,7 @@ import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
 import { focusOn, clearMap } from './map.js';
 import { initBiz, openBiz } from './biz.js';
 import {
-  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchChargers,
+  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchApcoa, fetchChargers,
   gbgCoverage,
 } from './sources.js';
 
@@ -21,7 +21,7 @@ if (window.top !== window.self) {
   throw new Error('Parkera kan inte visas i en ram');
 }
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -250,7 +250,7 @@ async function chooseDest(dest) {
   status(dest.isHere ? 'Letar parkeringar runt dig…' : 'Letar parkeringar runt ' + dest.label + '…', { spin: true });
 
   const radius = Number(settings.radius) || 1500;
-  const parts = { osm: null, gbg: null, cur: null, ev: null };
+  const parts = { osm: null, gbg: null, cur: null, apcoa: null, ev: null };
   $('coverage').hidden = true;
   gbgCoverage(dest.lat, dest.lon).then((covered) => {
     if (req === state.req) $('coverage').hidden = covered !== false;
@@ -259,6 +259,7 @@ async function chooseDest(dest) {
   let errors = 0;
 
   fetchCurated(dest.lat, dest.lon, radius).then((items) => { parts.cur = items; if (items.length) merge(); });
+  fetchApcoa(dest.lat, dest.lon, radius).then((items) => { parts.apcoa = items; if (items.length) merge(); });
   fetchChargers(dest.lat, dest.lon, radius).then((items) => {
     parts.ev = items;
     $('nobilCredit').hidden = !items.length;
@@ -267,7 +268,7 @@ async function chooseDest(dest) {
 
   const merge = () => {
     if (req !== state.req) return; // användaren har hunnit söka något annat
-    state.all = attachChargers(prepare([...(parts.osm || []), ...(parts.gbg || []), ...(parts.cur || [])], dest), parts.ev, dest);
+    state.all = attachChargers(prepare([...(parts.osm || []), ...(parts.gbg || []), ...(parts.cur || []), ...(parts.apcoa || [])], dest), parts.ev, dest);
     state.loading = pending > 0;
     if (state.all.length || pending === 0) render();
     if (pending > 0) status(state.all.length ? 'Hämtar fler parkeringar…' : 'Letar parkeringar runt ' + dest.label + '…', { spin: true });
@@ -396,7 +397,7 @@ function optionCard(cls, icon, title, name, meta, target) {
 }
 function actions(p, label, small = false) {
   const go = goLink(p, label, small);
-  if (!(p.fee === 'paid' && p.payCode && p.eval?.ok !== false)) return go;
+  if (!(p.fee === 'paid' && (p.payCode || p.easypark) && p.eval?.ok !== false)) return go;
   const box = document.createElement('div');
   box.className = 'actions';
   const pay = document.createElement('button');
@@ -456,10 +457,12 @@ function renderList() {
       p.gbgKind === 'commuter' ? '<span class="tag kind">Pendelparkering</span>' : '',
       p.source === 'gbg' ? '<span class="tag gbg">Göteborgs Stad</span>' : '',
       p.source === 'curated' ? '<span class="tag kind">Handplockad</span>' : '',
+      p.source === 'apcoa' ? '<span class="tag kind">Apcoa</span>' : '',
+      p.easypark ? '<span class="tag occ">EasyPark</span>' : '',
       p.prh ? '<span class="tag prh">♿ Rörelsehindrade</span>' : '',
       p.charging ? `<span class="tag ev">${escapeHtml(chargingText(p.charging))}</span>` : '',
     ].join('');
-    const src = p.source === 'curated' && safeUrl(p.sourceUrl)
+    const src = (p.source === 'curated' || p.source === 'apcoa') && safeUrl(p.sourceUrl)
       ? `<div>Pris från <a href="${escapeHtml(safeUrl(p.sourceUrl))}" target="_blank" rel="noopener noreferrer">operatören</a>, kollat ${escapeHtml(p.checked || '')} – kan ha ändrats</div>` : '';
     const notes = `<details class="rules"><summary>Regler${ruleTexts.length ? '' : ' och källa'}</summary>`
       + ruleTexts.map((t) => `<div>${escapeHtml(t)}</div>`).join('') + src
@@ -569,18 +572,23 @@ paintArrive();
 let payTarget = null;
 function openPay(p) {
   payTarget = p;
-  const app = PAY_APPS[settings.payApp] || PAY_APPS.pgbg;
+  // Utan zonkod (t.ex. Apcoa-anläggning) men med EasyPark: EasyPark hittar platsen själv via GPS
+  const key = !p.payCode && p.easypark ? 'easypark' : settings.payApp;
+  const app = PAY_APPS[key] || PAY_APPS.pgbg;
+  document.querySelector('#paySheet .zone').hidden = !p.payCode;
   $('payTitle').textContent = p.name;
   $('payPrice').textContent = [p.price, p.eval?.cost != null ? `Uppskattat: ${p.eval.cost} kr för ${fmtDuration(state.dur)}` : ''].filter(Boolean).join(' · ');
   $('payCode').textContent = p.payCode;
-  setPayLink($('payOpen'), settings.payApp);
-  $('payOpen').textContent = opensDirectly(settings.payApp, isIos) ? `Öppna ${app.name}` : `Öppna ${app.name} (App Store)`;
-  $('payHow').textContent = settings.payApp === 'pgbgShortcut'
+  setPayLink($('payOpen'), key);
+  $('payOpen').textContent = opensDirectly(key, isIos) ? `Öppna ${app.name}` : `Öppna ${app.name} (App Store)`;
+  $('payHow').textContent = !p.payCode ? `${p.operator || 'Anläggningen'} tar betalt med EasyPark. Appen hittar parkeringen via din position – kontrollera namnet på skylten.` : key === 'pgbgShortcut'
     ? 'Zonkoden kopieras och genvägen "Betala parkering" öppnar appen. Klistra in koden i appens sökfält. Saknas genvägen? Se ⚙︎ → Betala med.'
     : 'Zonkoden kopieras när du trycker. Klistra in den i appens sökfält. Kontrollera alltid zonkoden på skylten.';
   // Andra appar som alternativ (samma app bara en gång)
-  const others = Object.keys(PAY_APPS).filter((k) => k !== settings.payApp && !(PAY_APPS[k].name === app.name) && !(PAY_APPS[k].iosOnly && !isIos));
+  const others = [];
+  if (p.payCode) others.push(...Object.keys(PAY_APPS).filter((k) => k !== key && !(PAY_APPS[k].name === app.name) && !(PAY_APPS[k].iosOnly && !isIos)));
   const box = $('payOthers');
+  box.hidden = !others.length;
   box.innerHTML = 'Eller betala med ';
   others.forEach((k, i) => {
     const link = document.createElement('a');
