@@ -56,3 +56,39 @@ test('Apcoa: punkt inuti OSM-yta får formen, och OSM:s EasyPark-tagg följer me
   assert.equal(res[0].source, 'apcoa');
   assert.ok(res[0].geom && res[0].easypark);
 });
+
+test('Apcoa: taxetabellen blir exakta regler (verklig sida, P-hus City)', async () => {
+  const { tariffText } = await import('../scripts/build-apcoa.mjs');
+  const txt = `Priser och betalning
+per påbörjad timme
+från 15,00 kr
+maxtaxa
+till 280,00 kr
+Parkeringstaxor
+Måndag-lördag 06:00-18:00
+40 kr per påbörjad timme
+Söndag 11:00-22:00
+15 kr per påbörjad timme
+Kvällar 18:00-22:00
+15 kr per påbörjad timme
+Övrig tid:
+30 kr per påbörjad timme
+280 kr maxtaxa
+Vill du hyra en p-plats här? Besök www.hyra.apcoa.se`;
+  const t = tariffText(txt);
+  assert.equal(t.price, '40 kr/tim mån-lör 06-18. 15 kr/tim sön 11-22. 15 kr/tim alla dagar 18-22. Övrig tid: 30 kr/tim. Maxpris 280 kr/dygn.');
+  const p = { fee: 'paid', price: t.price };
+  assert.equal(evaluate(p, new Date('2026-12-08T10:00:00+01:00'), 120).cost, 80);
+  assert.equal(evaluate(p, new Date('2026-12-13T12:00:00+01:00'), 120).cost, 30);
+  const f = tariffText(`Parkeringstaxor
+måndag-fredag 07.00-17.30
+30 kr per påbörjad timme
+övrig tid fri parkering
+OBS max parkeringstid 4 timmar
+Enklare parkering`);
+  assert.equal(f.price, '30 kr/tim mån-fre 07-17.30. Övrig tid: 0 kr/tim.');
+  assert.equal(f.maxStay, '4 tim');
+  const q = { fee: 'paid', price: f.price, maxStay: f.maxStay };
+  assert.equal(evaluate(q, new Date('2026-12-12T10:00:00+01:00'), 120).cost, 0);
+  assert.equal(evaluate(q, new Date('2026-12-08T10:00:00+01:00'), 300).ok, false);
+});

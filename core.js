@@ -302,6 +302,13 @@ export const PAY_APPS = {
     ios: 'https://apps.apple.com/se/app/id533140250',
     android: 'https://play.google.com/store/search?q=Parkster&c=apps',
   },
+  apcoaflow: {
+    name: 'APCOA FLOW',
+    open: null, // ingen känd direktlänk – App Store-sidan visar "Öppna" om appen finns
+    ios: 'https://apps.apple.com/se/app/id1358202825',
+    android: 'https://play.google.com/store/search?q=APCOA%20FLOW&c=apps',
+    only: true, // visas bara för Apcoa-anläggningar, inte i inställningarna
+  },
   easypark: {
     name: 'EasyPark',
     open: 'https://easypark.app.link/',

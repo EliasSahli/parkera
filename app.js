@@ -397,7 +397,7 @@ function optionCard(cls, icon, title, name, meta, target) {
 }
 function actions(p, label, small = false) {
   const go = goLink(p, label, small);
-  if (!(p.fee === 'paid' && (p.payCode || p.easypark) && p.eval?.ok !== false)) return go;
+  if (!(p.fee === 'paid' && (p.payCode || p.easypark || p.source === 'apcoa') && p.eval?.ok !== false)) return go;
   const box = document.createElement('div');
   box.className = 'actions';
   const pay = document.createElement('button');
@@ -573,7 +573,7 @@ let payTarget = null;
 function openPay(p) {
   payTarget = p;
   // Utan zonkod (t.ex. Apcoa-anläggning) men med EasyPark: EasyPark hittar platsen själv via GPS
-  const key = !p.payCode && p.easypark ? 'easypark' : settings.payApp;
+  const key = p.payCode ? settings.payApp : p.source === 'apcoa' && !p.easypark ? 'apcoaflow' : 'easypark';
   const app = PAY_APPS[key] || PAY_APPS.pgbg;
   document.querySelector('#paySheet .zone').hidden = !p.payCode;
   $('payTitle').textContent = p.name;
@@ -581,12 +581,13 @@ function openPay(p) {
   $('payCode').textContent = p.payCode;
   setPayLink($('payOpen'), key);
   $('payOpen').textContent = opensDirectly(key, isIos) ? `Öppna ${app.name}` : `Öppna ${app.name} (App Store)`;
-  $('payHow').textContent = !p.payCode ? `${p.operator || 'Anläggningen'} tar betalt med EasyPark. Appen hittar parkeringen via din position – kontrollera namnet på skylten.` : key === 'pgbgShortcut'
+  $('payHow').textContent = !p.payCode ? `${p.operator || 'Anläggningen'} tar betalt i ${app.name}${p.source === 'apcoa' ? ' (eller i automat/på betala.apcoa.se inom 72 timmar)' : ''}. Appen hittar parkeringen via din position – kontrollera namnet på skylten.` : key === 'pgbgShortcut'
     ? 'Zonkoden kopieras och genvägen "Betala parkering" öppnar appen. Klistra in koden i appens sökfält. Saknas genvägen? Se ⚙︎ → Betala med.'
     : 'Zonkoden kopieras när du trycker. Klistra in den i appens sökfält. Kontrollera alltid zonkoden på skylten.';
   // Andra appar som alternativ (samma app bara en gång)
   const others = [];
-  if (p.payCode) others.push(...Object.keys(PAY_APPS).filter((k) => k !== key && !(PAY_APPS[k].name === app.name) && !(PAY_APPS[k].iosOnly && !isIos)));
+  if (p.payCode) others.push(...Object.keys(PAY_APPS).filter((k) => k !== key && !PAY_APPS[k].only && !(PAY_APPS[k].name === app.name) && !(PAY_APPS[k].iosOnly && !isIos)));
+  if (p.source === 'apcoa' && p.easypark && key !== 'apcoaflow') others.push('apcoaflow');
   const box = $('payOthers');
   box.hidden = !others.length;
   box.innerHTML = 'Eller betala med ';

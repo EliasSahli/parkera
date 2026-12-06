@@ -50,6 +50,65 @@ function unitText(u) {
   return null;
 }
 
+// ---------- "Parkeringstaxor" -> regeltext som rules.js förstår ----------
+const DAY = { måndag: 'mån', tisdag: 'tis', onsdag: 'ons', torsdag: 'tor', fredag: 'fre', lördag: 'lör', söndag: 'sön' };
+function hhmm(t) {
+  const [h, m = '00'] = t.replace('.', ':').split(':');
+  const H = String(Number(h)).padStart(2, '0');
+  return m === '00' ? H : `${H}.${m}`;
+}
+function whenText(line) {
+  const l = line.toLowerCase().replace(/[–—]/g, '-');
+  const time = /(\d{1,2}[:.]\d{2}|\d{1,2})\s*-\s*(\d{1,2}[:.]\d{2}|\d{1,2})/.exec(l);
+  let days = 'alla dagar';
+  const range = /(måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag)\s*-\s*(måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag)/.exec(l);
+  const one = /(måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag)/.exec(l);
+  if (range) days = `${DAY[range[1]]}-${DAY[range[2]]}`;
+  else if (/vardag/.test(l)) days = 'mån-fre';
+  else if (/helg/.test(l)) days = 'lör-sön';
+  else if (one) days = DAY[one[1]];
+  let win = time ? `${hhmm(time[1])}-${hhmm(time[2])}` : '00-24';
+  if (win === '00-00' || win === '00-23.59') win = '00-24';
+  return `${days} ${win}`;
+}
+const RATE = /(\d+(?:[.,]\d+)?)\s*kr\s*(?:\/|per)?\s*(?:påbörjad(?:e)?\s*)?(timme|tim|(\d+)\s*min(?:uter)?|dygn|dag)\b/i;
+function rateText(line) {
+  const m = RATE.exec(line);
+  if (!m) return null;
+  const unit = m[3] ? `${m[3]} min` : /dygn|dag/i.test(m[2]) ? 'dygn' : 'tim';
+  return `${num(m[1])} kr/${unit}`;
+}
+
+export function tariffText(text) {
+  const all = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
+  const start = all.findIndex((l) => /^parkeringstaxor$/i.test(l));
+  if (start < 0) return { price: null, maxStay: null };
+  const rows = [];
+  let maxStay = null;
+  let cap = null;
+  let pendingWhen = null;
+  for (const line of all.slice(start + 1)) {
+    if (/hyra en p-plats|enklare parkering|ladda ner|var parkerar du/i.test(line) || rows.length > 12) break;
+    const capM = /(\d+(?:[.,]\d+)?)\s*kr\s*maxtaxa|maxtaxa\D{0,12}(\d+(?:[.,]\d+)?)\s*kr/i.exec(line);
+    if (capM) { cap = num(capM[1] || capM[2]); continue; }
+    const maxM = /max(?:imal)?\s*parkeringstid\s*(\d+(?:[.,]\d+)?)\s*(tim|timmar|h|min)/i.exec(line);
+    if (maxM) { maxStay = `${num(maxM[1])} ${/min/.test(maxM[2]) ? 'min' : 'tim'}`; continue; }
+    if (/övrig tid/i.test(line) && /fri|avgiftsfri|gratis/i.test(line)) { rows.push('Övrig tid: 0 kr/tim.'); continue; }
+    const rate = rateText(line);
+    const hasWhen = /(måndag|tisdag|onsdag|torsdag|fredag|lördag|söndag|vardag|helg|kväll|natt|alla dagar|\d{1,2}[:.]\d{2}\s*-)/i.test(line);
+    if (/^övrig tid/i.test(line)) {
+      if (rate) rows.push(`Övrig tid: ${rate}.`); else pendingWhen = 'Övrig tid';
+      continue;
+    }
+    if (rate && hasWhen) rows.push(`${rate} ${whenText(line)}.`);
+    else if (rate) rows.push(pendingWhen === 'Övrig tid' ? `Övrig tid: ${rate}.` : `${rate} ${pendingWhen || 'alla dagar 00-24'}.`), (pendingWhen = null);
+    else if (hasWhen) pendingWhen = whenText(line);
+  }
+  if (!rows.length) return { price: null, maxStay };
+  if (cap) rows.push(`Maxpris ${cap} kr/dygn.`);
+  return { price: rows.join(' '), maxStay };
+}
+
 export function parsePark(html, url = '') {
   const text = htmlToText(html);
   const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html);
@@ -67,12 +126,14 @@ export function parsePark(html, url = '') {
   const fromU = from ? unitText(from[2]) : null;
   const toU = to ? unitText(to[2]) : null;
   const shortTerm = fromU && /min|tim/.test(fromU);
-  let price = null;
-  if (shortTerm) {
+  const table = tariffText(text);
+  let price = table.price;
+  const exact = Boolean(price);
+  if (!price && shortTerm) {
     price = `${num(from[1])} kr/${fromU} alla dagar 00-24.`;
     if (to && toU === 'dygn') price += ` Maxpris ${num(to[1])} kr/dygn.`;
   }
-  const monthlyOnly = !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|månadskort/i.test(text)) ;
+  const monthlyOnly = !exact && !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|månadskort/i.test(text)) ;
   // Överst på sidan: namn, sedan typ ("Parkeringshus", "Utomhusparkering", "Garage" …) och adress
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const at = lines.findIndex((l) => l === name);
@@ -90,7 +151,8 @@ export function parsePark(html, url = '') {
     lon: Math.round(lon * 1e5) / 1e5,
     fee: price ? 'paid' : 'unknown',
     price,
-    priceFrom: Boolean(price),
+    priceFrom: Boolean(price) && !exact, // tabellen är exakt; bara "från"-raden är ungefärlig
+    maxStay: table.maxStay,
     capacity: spaces && Number(spaces[1]) > 1 ? Number(spaces[1]) : null, // "1" står ofta fel på sidan
     access: 'public',
     operator: 'Apcoa',
