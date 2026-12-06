@@ -46,3 +46,26 @@ och sätt adressen i `config.js`. Tills dess: Dela-knappen under ⚙︎ kan ta m
 npm test                     # enhetstester för logiken
 python3 -m http.server 8000  # kör lokalt på http://localhost:8000
 ```
+
+
+## Licenser (sälja till företag)
+
+Appen är låst bakom en licens per företag. Hantera kunderna på **/admin.html** (t.ex. `https://eliassahli.github.io/parkera/admin.html`):
+
+1. **Ny kund:** skriv företagsnamn (och ev. slutdatum) → *Skapa licens* → *Aktivera på GitHub* → *Commit changes*. Skicka sedan länken till kunden. Länken visas bara en gång.
+2. **Stäng av:** *Stäng av* vid kunden → *Commit changes*. Appen låses för dem vid nästa start, senast inom 6 timmar.
+3. **Pausa / förläng:** *Ändra* → sätt `"active": false` eller byt `"expires"`.
+
+Tekniskt: länken innehåller `id.hemlighet`. I `data/licenses/<id>.json` finns bara SHA-256 av hemligheten. Utan nät släpps en tidigare godkänd telefon in i högst 7 dagar.
+
+**Begränsning:** kontrollen körs i webbläsaren och webbsidan är publik, så en tekniskt kunnig person kan ta sig förbi den. Den stoppar vanliga användare, inte en bestämd angripare. För riktig spärr: gör repot privat och låt datan levereras av en server (t.ex. `worker/`) som bara svarar på giltiga licenser.
+
+## Säkerhet
+
+- Inga nycklar i webbläsaren: Göteborgs- och NOBIL-nycklarna finns bara som GitHub-secrets för nattjobbet.
+- Content-Security-Policy: bara egen kod körs; nätanrop endast till karta, adressökning och OpenStreetMap.
+- Kartbiblioteket (MapLibre) ligger i `vendor/` i stället för att laddas från en extern server.
+- All data som visas escapas; länkar i data måste vara `https:`.
+- Appen vägrar visas inuti andra sidor (klickkapning).
+- Service workern cachar aldrig licenser, så en avstängd licens lever inte kvar.
+- Skydda GitHub-kontot med tvåstegsverifiering – det styr både koden och licenserna.

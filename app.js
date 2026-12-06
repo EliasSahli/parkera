@@ -6,13 +6,21 @@ import {
 import { evaluate, fmtDuration } from './rules.js';
 import { initMap, updateMap, openPopupFor } from './map.js';
 import { attachChargers, chargingText } from './nobil.js';
+import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './panel.js';
+import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
+import { focusOn, clearMap } from './map.js';
 import {
-  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, testGbgKey, hasProxy, loadSnapshot, fetchCurated, fetchChargers,
+  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchChargers,
   gbgCoverage,
 } from './sources.js';
 
+// Får inte visas inuti en annan sida (skydd mot klickkapning)
+if (window.top !== window.self) {
+  document.documentElement.innerHTML = '';
+  throw new Error('Parkera kan inte visas i en ram');
+}
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '1.0.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -26,21 +34,24 @@ const settings = {
   navApp: store.get('navApp', isApple ? 'apple' : 'google'),
   payApp: store.get('payApp2', 'parkster'), // ny nyckel: tidigare sparat val pekade på App Store
   radius: store.get('radius', 1500),
-  appId: store.get('appId', ''),
+  appId: '',
 };
 
-// Nyckel via länk: öppna .../?appid=DIN-NYCKEL en gång på en ny enhet så sparas den där.
+// Licens via länk: ?licens=<id>.<hemlighet> sparas i telefonen och tas bort ur adressfältet
 try {
   const params = new URLSearchParams(location.search);
-  const fromUrl = (params.get('appid') || '').trim();
-  if (fromUrl) {
-    settings.appId = fromUrl;
-    store.set('appId', fromUrl);
+  const fromUrl = params.get('licens');
+  if (fromUrl && parseToken(fromUrl)) store.set('license', parseToken(fromUrl).token);
+  // Gamla delningslänkar med Göteborgsnyckel: ta bort nyckeln ur adressen, spara den inte
+  if (params.has('licens') || params.has('appid')) {
+    params.delete('licens');
     params.delete('appid');
     const rest = params.toString();
     history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
   }
 } catch { /* ignorera */ }
+// Egen Göteborgsnyckel i webbläsaren används inte längre (nattjobbet har datan) – rensa gamla
+store.set('appId', '');
 
 const state = {
   dest: null,
@@ -50,6 +61,7 @@ const state = {
   dur: store.get('dur', 120),
   onlyFits: store.get('onlyFits', true),
   needCharge: store.get('needCharge', false),
+  sort: store.get('sort', 'near'),
   prh: store.get('prh', false),
   arriveIn: 0, // minuter från nu, eller null när en egen tid är vald
   arriveAt: null, // Date när en egen tid är vald
@@ -62,9 +74,9 @@ let mapStarted = false;
 function ensureMap() {
   if (mapStarted) return;
   mapStarted = true;
-  initMap($('map'), { onSelect: (id) => openPopupFor(id) }).catch((e) => {
+  initMap($('map'), { onSelect: (id) => openPopupFor(id), getInsets: () => ({ bottom: coveredBottom(), left: coveredLeft() }) }).catch((e) => {
     console.warn('Kartan kunde inte laddas', e);
-    $('map').innerHTML = '<p class="maperr">Kartan kunde inte laddas just nu. Listan nedan fungerar ändå.</p>';
+    $('map').innerHTML = '<p class="maperr">Kartan kunde inte laddas just nu. Listan fungerar ändå.</p>';
   });
 }
 
@@ -75,6 +87,10 @@ function status(msg, { err = false, spin = false } = {}) {
   el.hidden = false;
   el.className = 'status' + (err ? ' err' : '');
   el.innerHTML = (spin ? '<span class="spinner"></span>' : '') + escapeHtml(msg);
+}
+// Bara vanliga webblänkar får bli klickbara (stoppar javascript:-länkar i data)
+function safeUrl(u) {
+  try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : null; } catch { return null; }
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -95,6 +111,7 @@ input.addEventListener('input', () => {
   sugTimer = setTimeout(() => runSuggest(q), 180);
 });
 input.addEventListener('focus', () => {
+  setDetent('full'); // som Apple Kartor: kortet åker upp när man söker
   if (!input.value.trim()) showRecentAsSuggestions();
   else if (sugItems.length) sugBox.hidden = false;
 });
@@ -220,6 +237,8 @@ $('hereBtn').addEventListener('click', () => {
 async function chooseDest(dest) {
   const req = ++state.req;
   state.dest = dest;
+  input.blur();
+  setDetent('half');
   state.all = [];
   input.value = dest.label;
   if (!dest.isHere) saveRecent(dest);
@@ -266,10 +285,6 @@ async function chooseDest(dest) {
       $('gbgCredit').hidden = !res.items.length;
       if (res.transport === 'snapshot') {
         setGbgState([`Göteborgs data: uppdaterad ${new Date(res.generated).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })} – ingen egen nyckel behövs.`, 'ok']);
-      } else if (settings.appId) {
-        setGbgState(res.ok
-          ? [`Kopplad till Göteborgs Stad – ${res.items.length} platser vid senaste sökningen.`, 'ok']
-          : [`Göteborgs Stad svarade inte (${res.reason}). Appen använder bara OpenStreetMap.`, 'bad']);
       }
       if (!res.ok) errors++;
     })
@@ -408,7 +423,11 @@ function currentFilter() {
 }
 
 function renderList() {
-  const items = applyFilters(base(), currentFilter());
+  let items = applyFilters(base(), currentFilter());
+  if (state.sort === 'price') {
+    const c = (p) => (p.eval?.cost ?? (p.fee === 'free' ? 0 : 9999));
+    items = [...items].sort((a, b) => (fits(b) - fits(a)) || c(a) - c(b) || a.distance - b.distance);
+  }
   const hidden = state.onlyFits ? applyFilters(base(), { ...currentFilter(), onlyFits: false }).length - items.length : 0;
   $('hiddenCount').textContent = hidden > 0 ? `(${hidden} dolda)` : '';
   const ul = $('list');
@@ -421,7 +440,8 @@ function renderList() {
     const li = document.createElement('li');
     if (!fits(p)) li.className = 'nofit';
     const rule = p.fee === 'free' && p.maxStay && fits(p) ? `<span class="tag unknown">max ${escapeHtml(p.maxStay)}</span>` : '';
-    const priceTxt = p.fee === 'paid' && p.price ? `<div class="m">${escapeHtml(p.price)}</div>` : '';
+    // Råa regeltexter är långa: de ligger ihopfällda under "Regler"
+    const ruleTexts = [p.fee === 'paid' ? p.price : null, p.extra, p.restriction].filter(Boolean);
     const tags = [
       `<span class="tag ${costClass(p)}">${escapeHtml(costText(p))}</span>`,
       rule,
@@ -434,22 +454,24 @@ function renderList() {
       p.prh ? '<span class="tag prh">♿ Rörelsehindrade</span>' : '',
       p.charging ? `<span class="tag ev">${escapeHtml(chargingText(p.charging))}</span>` : '',
     ].join('');
-    const notes = [p.extra, p.restriction].filter(Boolean).map((t) => `<div class="m">${escapeHtml(t)}</div>`).join('')
-      + (p.source === 'curated' && p.sourceUrl ? `<div class="m">Pris från <a href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener">operatören</a>, kollat ${escapeHtml(p.checked || '')} – kan ha ändrats</div>` : '')
-      + `<div class="m"><a class="report" href="${escapeHtml(reportLink(p))}" target="_blank" rel="noopener">Rapportera fel</a></div>`;
+    const src = p.source === 'curated' && safeUrl(p.sourceUrl)
+      ? `<div>Pris från <a href="${escapeHtml(safeUrl(p.sourceUrl))}" target="_blank" rel="noopener noreferrer">operatören</a>, kollat ${escapeHtml(p.checked || '')} – kan ha ändrats</div>` : '';
+    const notes = `<details class="rules"><summary>Regler${ruleTexts.length ? '' : ' och källa'}</summary>`
+      + ruleTexts.map((t) => `<div>${escapeHtml(t)}</div>`).join('') + src
+      + `<div><a class="report" href="${escapeHtml(reportLink(p))}" target="_blank" rel="noopener noreferrer">Rapportera fel</a></div></details>`;
     const cap = p.capacity ? ` · ${p.capacity} platser` : p.capacityEst ? ` · ca ${p.capacityEst} platser` : '';
     li.innerHTML = `<div>
         <div class="n">${escapeHtml(p.name)}</div>
         <div class="m">${tags}</div>
-        <div class="m">${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång${cap}${p.operator && p.operator !== p.name ? ' · ' + escapeHtml(p.operator) : ''}</div>${priceTxt}${notes}
+        <div class="m">${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång${cap}${p.operator && p.operator !== p.name ? ' · ' + escapeHtml(p.operator) : ''}</div>${notes}
       </div>`;
     li.appendChild(actions(p, p.name, true));
     // Tryck på platsen (inte på knappar/länkar) -> visa den på kartan
     li.classList.add('tappable');
     li.addEventListener('click', (e) => {
-      if (e.target.closest('a, button')) return;
-      $('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => openPopupFor(p.id), 350);
+      if (e.target.closest('a, button, details')) return;
+      setDetent('peek');
+      setTimeout(() => openPopupFor(p.id), 360);
     });
     ul.appendChild(li);
   });
@@ -585,17 +607,10 @@ $('copyCode').addEventListener('click', async () => {
 let snapshotAvailable = false;
 loadSnapshot().then((snap) => { snapshotAvailable = Boolean(snap); });
 function paintShare() {
-  const proxy = hasProxy() || snapshotAvailable;
-  $('shareKeyRow').hidden = proxy || !settings.appId;
-  $('shareState').textContent = proxy
-    ? 'Dina vänner får Göteborgs data automatiskt.'
-    : settings.appId
-      ? 'Utan nyckel får vännerna bara OpenStreetMap-data. Med nyckeln syns den i länken – dela bara med folk du litar på.'
-      : '';
+  $('shareState').textContent = 'Länken går till appen. Den som saknar licens får en fråga om inbjudningskod.';
 }
 $('shareBtn').addEventListener('click', async () => {
-  const base = location.href.split('#')[0];
-  const url = shareUrl(base, !hasProxy() && !snapshotAvailable && $('shareKey').checked ? settings.appId : '');
+  const url = location.origin + location.pathname; // aldrig med licenskod eller nycklar
   const text = 'Parkera – hitta närmaste parkering och gratisparkering i Göteborg';
   try {
     if (navigator.share) { await navigator.share({ title: 'Parkera', text, url }); return; }
@@ -617,9 +632,9 @@ $('maxDist').addEventListener('input', (e) => {
   distVal();
   refreshListAndMap();
 });
-document.querySelectorAll('.seg button').forEach((b) =>
+document.querySelectorAll('.seg button[data-fee]').forEach((b) =>
   b.addEventListener('click', () => {
-    document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.seg button[data-fee]').forEach((x) => x.classList.toggle('on', x === b));
     state.fee = b.dataset.fee;
     refreshListAndMap();
   }),
@@ -661,7 +676,6 @@ const paintHowto = () => { $('shortcutHowto').hidden = $('payApp').value !== 'pg
 $('payApp').addEventListener('change', () => { paintHowto(); $('shortcutHowto').open = $('payApp').value === 'pgbgShortcut'; });
 paintHowto();
 $('radius').value = String(settings.radius);
-$('appId').value = settings.appId;
 $('settingsBtn').addEventListener('click', () => { paintShare(); openSettings(true); });
 $('appVersion').textContent = `Version ${APP_VERSION}`;
 $('aboutLink').addEventListener('click', () => {
@@ -692,38 +706,101 @@ function setGbgState([msg, cls]) {
 loadSnapshot().then((snap) => {
   if (snap) setGbgState([`Göteborgs data: uppdaterad ${new Date(snap.generated).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' })} – ingen egen nyckel behövs.`, 'ok']);
 });
-if (hasProxy()) setGbgState(['Göteborgs data hämtas via Parkeras server – ingen egen nyckel behövs.', 'ok']);
-else if (settings.appId) setGbgState(['Nyckel sparad. Tryck "Testa" för att kontrollera den.', '']);
-
-$('testKey').addEventListener('click', async () => {
-  const key = $('appId').value.trim();
-  if (!key) return setGbgState(['Klistra in din APPID först.', 'bad']);
-  setGbgState(['Testar mot Göteborgs Stad…', '']);
-  const res = await testGbgKey(key);
-  if (res.ok) {
-    const free = res.items.filter((p) => p.fee === 'free').length;
-    const occ = res.items.filter((p) => p.freeSpaces != null).length;
-    setGbgState([`Fungerar! ${res.items.length} platser runt Kungsportsplatsen (${free} gratis${occ ? `, ${occ} med lediga platser` : ''}). Tryck Klar för att spara.`, 'ok']);
-  } else {
-    setGbgState([`Fungerade inte: ${res.reason}. Kontrollera att nyckeln är rätt kopierad.`, 'bad']);
-  }
-});
-
 function closeSettings() {
   const prevRadius = settings.radius;
-  const prevApp = settings.appId;
   settings.navApp = $('navApp').value;
   settings.payApp = $('payApp').value;
   settings.radius = Number($('radius').value);
-  settings.appId = $('appId').value.trim();
   Object.entries(settings).forEach(([k, v]) => store.set(k === 'payApp' ? 'payApp2' : k, v));
   openSettings(false);
   if (!state.dest) return;
-  if (prevRadius !== settings.radius || prevApp !== settings.appId) chooseDest(state.dest);
+  if (prevRadius !== settings.radius) chooseDest(state.dest);
   else render(); // uppdatera Kör-länkar för ny kartapp
 }
 
 // ---------- PWA ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ---------- Sortering ----------
+document.querySelectorAll('.seg button[data-sort]').forEach((b) => {
+  b.classList.toggle('on', b.dataset.sort === state.sort);
+  b.addEventListener('click', () => {
+    state.sort = b.dataset.sort;
+    store.set('sort', state.sort);
+    document.querySelectorAll('.seg button[data-sort]').forEach((x) => x.classList.toggle('on', x === b));
+    if (state.dest) renderList();
+  });
+});
+
+// ---------- Rensa sökningen (krysset vid målet) ----------
+$('clearDest').addEventListener('click', () => {
+  state.req++;
+  state.dest = null;
+  state.all = [];
+  $('results').hidden = true;
+  status('');
+  input.value = '';
+  clearMap();
+  setDetent('peek');
+});
+
+// ---------- Kort + karta direkt vid start ----------
+initPanel();
+ensureMap();
+
+// ---------- Licens ----------
+// Kollas vid start och var 6:e timme. Saknas eller stängs licensen av låses appen.
+const lockEl = $('lock');
+function lock(title, msg, askCode = true) {
+  $('lockTitle').textContent = title;
+  $('lockMsg').textContent = msg;
+  $('lockForm').hidden = !askCode;
+  lockEl.hidden = false;
+}
+async function checkLicense({ quiet = false } = {}) {
+  const token = store.get('license', '');
+  const lastOk = store.get('licenseOk', null);
+  if (!quiet) lock('Parkera för företag', 'Kontrollerar licensen…', false);
+  const r = await verifyLicense({ token, lastOk });
+  if (allowed(r.state)) {
+    if (r.state === 'ok') store.set('licenseOk', { at: Date.now(), id: r.id, company: r.company, expires: r.expires });
+    lockEl.hidden = true;
+    $('licensee').textContent = `Licensierad till ${r.company}${r.expires ? ` · giltig till ${r.expires}` : ''}`;
+    return true;
+  }
+  store.set('licenseOk', null);
+  const msgs = {
+    none: ['Parkera för företag', 'Parkera används via ert företags licens. Öppna inbjudningslänken ni fått, eller klistra in den här.'],
+    invalid: ['Ogiltig kod', 'Koden stämmer inte. Kontrollera att hela länken kom med.'],
+    revoked: ['Åtkomsten är avstängd', 'Er licens för Parkera är inte aktiv längre. Kontakta den som gav er tillgång.'],
+    expired: ['Licensen har gått ut', `Licensen${r.expires ? ` gällde till ${r.expires}` : ''}. Kontakta den som gav er tillgång för att förlänga.`],
+    'offline-locked': ['Ingen anslutning', 'Licensen behöver kontrolleras. Anslut till internet och försök igen.'],
+  };
+  const [t, m] = msgs[r.state] || msgs.invalid;
+  lock(t, m, r.state !== 'offline-locked');
+  return false;
+}
+$('lockForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = parseToken($('lockCode').value);
+  if (!t) { lock('Ogiltig kod', 'Det där ser inte ut som en inbjudningslänk från Parkera.'); return; }
+  store.set('license', t.token);
+  $('lockCode').value = '';
+  checkLicense();
+});
+{
+  const lastOk = store.get('licenseOk', null);
+  const fresh = lastOk && Date.now() - lastOk.at < RECHECK_MS && store.get('license', '');
+  // Nyss godkänd: släpp in direkt och kolla i bakgrunden
+  if (fresh) {
+    $('licensee').textContent = `Licensierad till ${lastOk.company}`;
+    checkLicense({ quiet: true });
+  } else checkLicense();
+  setInterval(() => checkLicense({ quiet: true }), RECHECK_MS);
+  document.addEventListener('visibilitychange', () => {
+    const l = store.get('licenseOk', null);
+    if (document.visibilityState === 'visible' && (!l || Date.now() - l.at > RECHECK_MS)) checkLicense({ quiet: true });
+  });
 }

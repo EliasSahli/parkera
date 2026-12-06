@@ -11,6 +11,7 @@ let byId = new Map(); // plats-id -> ensam nål (för att öppna rutan från lis
 let destMarker = null;
 let pending = null;
 let onPick = null;
+let insets = () => ({ bottom: 0, left: 0 }); // hur mycket kortet täcker kartan
 let overlayReady = false; // sant när vår datakälla finns i kartan
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -99,7 +100,8 @@ function addOverlayLayers() {
   }
 }
 
-export function initMap(container, { onSelect } = {}) {
+export function initMap(container, { onSelect, getInsets } = {}) {
+  if (getInsets) insets = getInsets;
   if (map) return ready;
   if (!window.maplibregl) return Promise.reject(new Error('MapLibre saknas'));
   onPick = onSelect;
@@ -179,12 +181,21 @@ export function updateMap(data) {
   if (fitTo.length > 1) {
     const lons = fitTo.map((c) => c[0]);
     const lats = fitTo.map((c) => c[1]);
+    const ins = insets();
     map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
-      padding: { top: 70, bottom: 40, left: 50, right: 50 }, maxZoom: 17, duration: 600,
+      padding: { top: 80, bottom: 50 + ins.bottom, left: 50 + ins.left, right: 70 }, maxZoom: 17, duration: 600,
     });
   } else {
-    map.easeTo({ center: [dest.lon, dest.lat], zoom: 16, duration: 600 });
+    const ins = insets();
+    map.easeTo({ center: [dest.lon, dest.lat], zoom: 16, duration: 600, padding: { top: 0, bottom: ins.bottom, left: ins.left, right: 0 } });
   }
+}
+
+// Flytta kartan så att en punkt hamnar ovanför kortet (t.ex. när en plats väljs i listan)
+export function focusOn(lon, lat, zoom) {
+  if (!map) return;
+  const ins = insets();
+  map.easeTo({ center: [lon, lat], zoom: zoom ?? Math.max(map.getZoom(), 16), duration: 500, padding: { top: 0, bottom: ins.bottom, left: ins.left, right: 0 } });
 }
 
 // Nålar, med täta nålar ihopslagna till en grupp som visar antalet
@@ -230,15 +241,30 @@ function drawPins(data) {
   });
 }
 
+// Töm kartan (när sökningen rensas)
+export function clearMap() {
+  lastData = null;
+  markers.forEach((m) => m.remove());
+  markers = [];
+  byId = new Map();
+  destMarker?.remove();
+  destMarker = null;
+  if (map && overlayReady && map.getSource(AREA_SRC)) map.getSource(AREA_SRC).setData({ type: 'FeatureCollection', features: [] });
+}
+
 export function openPopupFor(id) {
   const item = lastData?.parkings.find(({ p }) => p.id === id);
-  if (!item) return;
+  if (!item || !map) return;
   markers.forEach((m) => m.getPopup()?.isOpen() && m.togglePopup());
-  const open = () => byId.get(id)?.togglePopup();
-  if (byId.has(id)) open();
-  else {
-    // ligger i en grupp: zooma in tills den syns som egen nål
-    map.once('zoomend', () => setTimeout(open, 0));
-    map.easeTo({ center: [item.p.lon, item.p.lat], zoom: 17.2, duration: 500 });
-  }
+  // Flytta/zooma först – nålarna ritas om när zoomen ändras – och öppna rutan när kartan stannat
+  let done = false;
+  const open = () => {
+    if (done) return;
+    done = true;
+    const mk = byId.get(id);
+    if (mk && !mk.getPopup()?.isOpen()) mk.togglePopup();
+  };
+  map.once('moveend', () => setTimeout(open, 30));
+  setTimeout(open, 900); // om kartan inte behövde röra sig
+  focusOn(item.p.lon, item.p.lat, Math.max(map.getZoom(), 17.2));
 }

@@ -189,43 +189,9 @@ export async function fetchOsmParkings(lat, lon, radius) {
   }
 }
 
-// ---------- Göteborgs Stads öppna API ----------
-// Kräver gratis APPID från data.goteborg.se.
-// Webbläsare blockerar ofta vanliga anrop till andra domäner (CORS). API:t stöder JSONP,
-// så vi provar fetch först och faller tillbaka på JSONP (en <script>-tagg) om det blockeras.
-const GBG_BASE = 'https://data.goteborg.se/ParkingService/v2.1';
-let jsonpSeq = 0;
-
-function jsonp(url, timeoutMs = 12000) {
-  return new Promise((resolve, reject) => {
-    const cb = `__parkeraGbg${Date.now()}_${jsonpSeq++}`;
-    const s = document.createElement('script');
-    const cleanup = () => { delete window[cb]; s.remove(); clearTimeout(timer); };
-    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, timeoutMs);
-    window[cb] = (data) => { cleanup(); resolve(data); };
-    s.onerror = () => { cleanup(); reject(new Error('nätverksfel eller ogiltig APPID')); };
-    s.src = `${url}&callback=${cb}`;
-    document.head.appendChild(s);
-  });
-}
-
-let gbgTransport = null; // 'fetch' | 'jsonp' – kom ihåg vad som fungerade
-
-async function gbgGet(url, timeoutMs = 10000) {
-  if (gbgTransport !== 'jsonp') {
-    try {
-      const data = await fetchJson(url, {}, timeoutMs);
-      gbgTransport = 'fetch';
-      return data;
-    } catch (e) {
-      if (gbgTransport === 'fetch') throw e;
-    }
-  }
-  const data = await jsonp(url, timeoutMs);
-  gbgTransport = 'jsonp';
-  return data;
-}
-
+// ---------- Göteborgs Stads data ----------
+// Hämtas bara av nattjobbet (nyckeln är en GitHub-secret). Webbläsaren läser de färdiga filerna
+// i data/gbg/ – inga nycklar och ingen kod från andra servrar körs i appen.
 export const hasProxy = () => Boolean(PROXY_URL);
 
 // Via Parkeras egen server (nyckeln ligger på servern)
@@ -329,37 +295,10 @@ export async function fetchGbgParkings(appId, lat, lon, radius, onPartial = null
       return { items, ok: true, reason: '', transport: 'proxy' };
     } catch (e) {
       console.warn('Proxy misslyckades', e);
-      if (!appId) return { items: [], ok: false, reason: 'servern svarar inte' };
+      return { items: [], ok: false, reason: 'servern svarar inte' };
     }
   }
-  if (!appId) return { items: [], ok: false, reason: 'ingen APPID' };
-  const key = `gbg:${lat.toFixed(4)},${lon.toFixed(4)},${radius}`;
-  const hit = cacheGet(key, 3 * 60 * 1000); // kortare: lediga platser ändras
-  if (hit) return { items: hit, ok: true, reason: '', transport: 'cache' };
-  const qs = `?latitude=${lat.toFixed(6)}&longitude=${lon.toFixed(6)}&radius=${Math.round(radius)}&format=Json`;
-  const sofar = [];
-  const calls = [
-    ['PublicTimeParkings', 'time', 9000], // gratis gatuparkering med tidsgräns
-    ['PublicTollParkings', 'toll', 9000], // avgiftsparkering
-    ['PrivateTollParkings', 'private', 9000], // p-hus, garage och privat mark med avgift
-    ['CommuterParkings', 'commuter', 5000], // pendelparkeringar – svarade med serverfel vid test, kort timeout
-    ['HandicapParkings', 'handicap', 9000], // platser för rörelsehindrade (visas bara med tillstånd)
-  ].map(async ([ep, kind, tmo]) => {
-    const data = await gbgGet(`${GBG_BASE}/${ep}/${encodeURIComponent(appId)}${qs}`, tmo);
-    const items = (Array.isArray(data) ? data : []).map((it) => fromGbg(it, kind)).filter(Boolean);
-    sofar.push(...items);
-    if (onPartial) { try { onPartial([...sofar]); } catch (e) { console.warn(e); } }
-    return items;
-  });
-  const results = await Promise.allSettled(calls);
-  const items = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const ok = results.some((r) => r.status === 'fulfilled');
-  const reason = ok ? '' : results.map((r) => r.reason?.message || String(r.reason))[0];
-  if (ok) cacheSet(key, items);
-  return { items, ok, reason, transport: gbgTransport };
+  return { items: [], ok: false, reason: 'nattens data saknas' };
 }
 
-// Snabbtest av nyckeln mot Kungsportsplatsen
-export async function testGbgKey(appId) {
-  return fetchGbgParkings(appId, 57.7045, 11.97, 800);
-}
+

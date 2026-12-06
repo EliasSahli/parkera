@@ -2,6 +2,8 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Parkera</title>
   <meta name="theme-color" content="#0f1b2d">
@@ -12,20 +14,28 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl-5.24.1/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand"><span class="logo">P</span> Parkera</div>
-    <button class="icon-btn" id="settingsBtn" aria-label="Inställningar">⚙︎</button>
-  </header>
+  <div id="map" class="map" aria-label="Karta"></div>
 
-  <main>
-    <form id="searchForm" class="search" autocomplete="off">
-      <input id="q" type="search" placeholder="Vart ska du? T.ex. Kungsportsavenyen 10" enterkeyhint="search" aria-label="Destination" autocomplete="off" autocorrect="off" spellcheck="false">
-      <button type="button" class="here" id="hereBtn" aria-label="Parkera här – använd min position" title="Parkera här"><span>➤</span></button>
-      <button type="submit" class="primary">Sök</button>
+  <div class="fabs">
+    <button class="fab" id="settingsBtn" type="button" aria-label="Inställningar och om Parkera">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.43-2.53a7.8 7.8 0 0 0 0-1.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.68-.97l-.36-2.54A.5.5 0 0 0 14.13 2h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.6.24-1.17.57-1.68.97l-2.39-.96a.5.5 0 0 0-.6.22L2.84 8.51a.5.5 0 0 0 .12.64l2.03 1.58a7.8 7.8 0 0 0 0 1.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.51.4 1.08.73 1.68.97l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.6-.24 1.17-.57 1.68-.97l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58Z"/></svg>
+    </button>
+    <button class="fab" id="hereBtn" type="button" aria-label="Parkera här – använd min position" title="Parkera här">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.4 2.6a.9.9 0 0 0-.97-.2L3.03 9.3a.9.9 0 0 0 .08 1.7l7.2 2.2 2.2 7.2a.9.9 0 0 0 1.7.08l6.9-17.4a.9.9 0 0 0-.2-.97Z"/></svg>
+    </button>
+  </div>
+
+  <section class="panel" id="panel" data-detent="peek" aria-label="Sök parkering">
+    <div class="grab" id="grab" aria-hidden="true"><span></span></div>
+    <div class="panel-body" id="panelBody">
+    <form id="searchForm" class="search" autocomplete="off" role="search">
+      <svg class="mag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
+      <input id="q" type="search" placeholder="Sök adress eller plats" enterkeyhint="search" aria-label="Destination" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120">
+      <button type="submit" class="sr-only" tabindex="-1">Sök</button>
     </form>
     <ul id="suggestions" class="suggestions" hidden role="listbox"></ul>
 
@@ -53,16 +63,16 @@
       </div>
     </div>
 
+    <div id="peekEnd"></div>
     <p id="status" class="status" role="status" hidden></p>
 
     <section id="results" hidden>
-      <h2 class="dest" id="destLabel"></h2>
+      <div class="dest-row"><h2 class="dest" id="destLabel"></h2><button type="button" class="close-x" id="clearDest" aria-label="Rensa sökningen">✕</button></div>
       <p class="coverage" id="coverage" hidden>
         <b>Begränsad data här.</b> Utanför Göteborg finns ingen öppen kommunal parkeringsdata. Platserna kommer från OpenStreetMap och en egen lista över större anläggningar, så priser och regler kan saknas. Kontrollera alltid skyltarna.
       </p>
       <div class="options" id="options"></div>
 
-      <div id="map" class="map" aria-label="Karta"></div>
 
       <div class="more">
         <h3>Fler parkeringar</h3>
@@ -76,6 +86,10 @@
             <button type="button" data-fee="free">Gratis</button>
             <button type="button" data-fee="paid">Avgift</button>
           </div>
+          <div class="seg seg2" role="radiogroup" aria-label="Sortera">
+            <button type="button" data-sort="near">Närmast</button>
+            <button type="button" data-sort="price">Billigast</button>
+          </div>
           <label class="toggle"><input type="checkbox" id="onlyFits"> Visa bara platser där jag får stå så länge <span id="hiddenCount"></span></label>
           <label class="toggle"><input type="checkbox" id="prh"> ♿ Jag har parkeringstillstånd för rörelsehindrade</label>
           <label class="toggle"><input type="checkbox" id="needCharge"> ⚡ Jag behöver ladda – visa bara platser med laddare</label>
@@ -88,7 +102,20 @@
       Karta: <a href="https://openfreemap.org">OpenFreeMap</a>. Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsgivare<span id="gbgCredit" hidden>, Göteborgs Stad</span><span id="nobilCredit" hidden>, laddplatser: <a href="https://nobil.no">NOBIL by Enova</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.sv">CC BY 4.0</a>, bearbetad av Parkera)</span>.
       Parkera beta – kontrollera alltid skyltarna på plats. <button type="button" class="link" id="aboutLink">Om Parkera</button>
     </footer>
-  </main>
+    </div>
+  </section>
+
+  <div class="lock" id="lock" hidden role="dialog" aria-label="Licens">
+    <div class="lock-card">
+      <div class="logo big">P</div>
+      <h2 id="lockTitle">Parkera för företag</h2>
+      <p id="lockMsg">Kontrollerar licensen…</p>
+      <form id="lockForm" class="lock-form" hidden>
+        <input id="lockCode" type="text" placeholder="Klistra in din inbjudningslänk eller kod" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300">
+        <button type="submit" class="primary wide">Fortsätt</button>
+      </form>
+    </div>
+  </div>
 
   <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Parkera">
     <div class="intro-card">
@@ -144,17 +171,8 @@
       <button type="button" class="ghost wide" id="shareBtn">Dela länk till appen</button>
       <p class="hint" id="shareState"></p>
     </div>
-    <details class="howto advanced">
-      <summary>Avancerat</summary>
-    <label>Egen nyckel till Göteborgs Stads data <small>(behövs inte – appen har redan nattens data)</small>
-      <div class="row">
-        <input id="appId" type="text" placeholder="Klistra in din APPID" spellcheck="false" autocapitalize="off" autocorrect="off">
-        <button type="button" id="testKey" class="ghost">Testa</button>
-      </div>
-    </label>
-    <p class="hint" id="gbgState">Ger kommunal gratisparkering med tidsgräns, avgiftsparkering med pris och ibland antal lediga platser. Gratis nyckel på <a href="https://data.goteborg.se/" target="_blank" rel="noopener">data.goteborg.se</a>.</p>
-      <label class="toggle" id="shareKeyRow"><input type="checkbox" id="shareKey"> Ta med min nyckel när jag delar länken</label>
-    </details>
+    <p class="hint" id="gbgState">Göteborgs data uppdateras varje natt.</p>
+    <p class="hint licensee" id="licensee"></p>
     <div class="about">
       <h3>Om Parkera</h3>
       <p>Skriv vart du ska och få tre val direkt: kör ända fram, närmaste parkering eller närmaste gratisparkering. Appen läser skyltreglerna åt dig, räknar ut vad det kostar för den tid du stannar och startar navigering och betalning.</p>
@@ -179,7 +197,7 @@
     <button class="primary wide" id="closePay" type="button">Stäng</button>
   </section>
 
-  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+  <script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
