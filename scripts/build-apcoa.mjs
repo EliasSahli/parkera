@@ -71,7 +71,10 @@ function whenText(line) {
   if (win === '00-00' || win === '00-23.59') win = '00-24';
   return `${days} ${win}`;
 }
-const RATE = /(\d+(?:[.,]\d+)?)\s*kr\s*(?:\/|per)?\s*(?:påbörjad(?:e)?\s*)?(timme|tim|(\d+)\s*min(?:uter)?|dygn|dag)\b/i;
+// "40 kr per påbörjad timme", "54 kr / per påbörjad 45 minuter", "4 kr per påbörjad 45 minutersperiod"
+const RATE = /(\d+(?:[.,]\d+)?)\s*kr\s*(?:\/\s*)?(?:per\s*)?(?:påbörjad(?:e)?\s*)?(timme|tim\b|(\d+)\s*min\w*|dygn|dag\b)/i;
+// Periodbiljett/maxtaxa för ett dygn: "620 kr / 24 timmar", "70 kr periodbiljett 24-tim", "280 kr maxtaxa"
+const DAYCAP = /(\d+(?:[.,]\d+)?)\s*kr\s*(?:\/\s*)?(?:maxtaxa|(?:periodbiljett(?:er)?\s*)?24\s*-?\s*tim\w*|(?:per\s*)?dygn)|maxtaxa\D{0,12}(\d+(?:[.,]\d+)?)\s*kr/i;
 function rateText(line) {
   const m = RATE.exec(line);
   if (!m) return null;
@@ -87,10 +90,15 @@ export function tariffText(text) {
   let maxStay = null;
   let cap = null;
   let pendingWhen = null;
-  for (const line of all.slice(start + 1)) {
+  for (let line of all.slice(start + 1)) {
     if (/hyra en p-plats|enklare parkering|ladda ner|var parkerar du/i.test(line) || rows.length > 12) break;
-    const capM = /(\d+(?:[.,]\d+)?)\s*kr\s*maxtaxa|maxtaxa\D{0,12}(\d+(?:[.,]\d+)?)\s*kr/i.exec(line);
-    if (capM) { cap = num(capM[1] || capM[2]); continue; }
+    if (/30\s*-?\s*dag|månad|per mån\b|7\s*-?\s*dag|vecka/i.test(line) && !/\d\s*kr\s*(?:\/\s*)?(?:per\s*)?(?:påbörjad)/i.test(line)) continue; // långa periodkort
+    const capM = DAYCAP.exec(line);
+    if (capM) {
+      cap = num(capM[1] || capM[2]);
+      line = line.replace(capM[0], ' ').trim();
+      if (!line || /^periodbiljett/i.test(line)) continue;
+    }
     const maxM = /max(?:imal)?\s*parkeringstid\s*(\d+(?:[.,]\d+)?)\s*(tim|timmar|h|min)/i.exec(line);
     if (maxM) { maxStay = `${num(maxM[1])} ${/min/.test(maxM[2]) ? 'min' : 'tim'}`; continue; }
     if (/övrig tid/i.test(line) && /fri|avgiftsfri|gratis/i.test(line)) { rows.push('Övrig tid: 0 kr/tim.'); continue; }
@@ -104,6 +112,8 @@ export function tariffText(text) {
     else if (rate) rows.push(pendingWhen === 'Övrig tid' ? `Övrig tid: ${rate}.` : `${rate} ${pendingWhen || 'alla dagar 00-24'}.`), (pendingWhen = null);
     else if (hasWhen) pendingWhen = whenText(line);
   }
+  // Bara ett dygnspris ("160 kr per dygn") = priset per dygn
+  if (!rows.length && cap) return { price: `${cap} kr/dygn alla dagar 00-24.`, maxStay };
   if (!rows.length) return { price: null, maxStay };
   // Bara "Övrig tid" i tabellen = samma pris hela tiden
   if (rows.every((r) => r.startsWith('Övrig tid:'))) rows.splice(0, rows.length, rows[0].replace('Övrig tid: ', '').replace(/\.$/, ' alla dagar 00-24.'));
@@ -135,7 +145,7 @@ export function parsePark(html, url = '') {
     price = `${num(from[1])} kr/${fromU} alla dagar 00-24.`;
     if (to && toU === 'dygn') price += ` Maxpris ${num(to[1])} kr/dygn.`;
   }
-  const monthlyOnly = !exact && !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|månadskort/i.test(text)) ;
+  const monthlyOnly = !exact && !shortTerm && (fromU === 'månad' || /kr\s*\/\s*mån|per månad|per mån\b|pe mån\b|månadskort/i.test(text)) ;
   // Överst på sidan: namn, sedan typ ("Parkeringshus", "Utomhusparkering", "Garage" …) och adress
   const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
   const at = lines.findIndex((l) => l === name);

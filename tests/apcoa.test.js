@@ -92,3 +92,18 @@ Enklare parkering`);
   assert.equal(evaluate(q, new Date('2026-12-12T10:00:00+01:00'), 120).cost, 0);
   assert.equal(evaluate(q, new Date('2026-12-08T10:00:00+01:00'), 300).ok, false);
 });
+
+test('Apcoa: fler riktiga tabellformat (45 min, periodbiljett, bara månad)', async () => {
+  const { tariffText, parsePark } = await import('../scripts/build-apcoa.mjs');
+  const t = (s) => tariffText(`Parkeringstaxor\n${s}\nEnklare parkering`).price;
+  assert.equal(t('Avgift alla dagar:\n54 kr / per påbörjad 45 minuter\nPeriodbiljetter:\n620 kr / 24 timmar.\nOBS: Garaget är låst mellan 23:00 - 07:00'), '54 kr/45 min alla dagar 00-24. Maxpris 620 kr/dygn.');
+  assert.equal(t('4 kr per påbörjad 45 minutersperiod'), '4 kr/45 min alla dagar 00-24.');
+  assert.equal(t('6 kr per påbörjad 45 minutersperiod 70 kr periodbiljett 24-tim'), '6 kr/45 min alla dagar 00-24. Maxpris 70 kr/dygn.');
+  assert.equal(t('Avgift alla dagar:\n15 kr / Per påbörjad timme.\nPeriodbiljetter:\n80 kr / 24 Timmar'), '15 kr/tim alla dagar 00-24. Maxpris 80 kr/dygn.');
+  assert.equal(t('8 kr / per påbörjad 45 minuter 08:00-18:00\n3 kr / per påbörjad 45 minuter 18:00-08:00\nPeriodbiljetter:\n950 kr periodbiljetter 30-dagar'), '8 kr/45 min alla dagar 08-18. 3 kr/45 min alla dagar 18-08.');
+  assert.equal(t('Övrig tid:\n160 kr per dygn'), '160 kr/dygn alla dagar 00-24.');
+  const otter = `<h1>Parkering på plats Otterhällegaraget</h1><p>Otterhällegaraget</p><p>Garage</p><a href="x?destination=57.70,11.96">V</a><p>Priser och betalning</p><p>Parkeringstaxor</p><p>Privat 1575 SEK ex.moms pe mån</p><p>Företag 2450 SEK ex.moms per mån</p>`;
+  assert.equal(parsePark(otter, '/x/goeteborg/otter').monthlyOnly, true);
+  const p = { fee: 'paid', price: '54 kr/45 min alla dagar 00-24. Maxpris 620 kr/dygn.' };
+  assert.equal(evaluate(p, new Date('2026-12-08T10:00:00+01:00'), 90).cost, 108);
+});
