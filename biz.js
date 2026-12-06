@@ -13,6 +13,28 @@ const CRM_PATH = 'data/crm.enc.json';
 const LOCK_AFTER_MS = 5 * 60 * 1000;
 const APP_URL = new URL('./', location.href).href;
 
+// Statistik från workern (cachas 5 min)
+let statsCache = { at: 0, data: null, err: null };
+async function loadStats(force = false) {
+  const cfg = S.crm?.stats;
+  if (!cfg?.url || !cfg?.key) return null;
+  if (!force && statsCache.data && Date.now() - statsCache.at < 300000) return statsCache.data;
+  try {
+    const res = await fetch(`${cfg.url.replace(/\/$/, '')}/stats`, { headers: { Authorization: `Bearer ${cfg.key}` }, cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status === 401 ? 'fel statistiknyckel' : `svar ${res.status}`);
+    statsCache = { at: Date.now(), data: await res.json(), err: null };
+  } catch (e) { statsCache = { at: Date.now(), data: null, err: e.message }; }
+  return statsCache.data;
+}
+function usageLine(c) {
+  const lic = c.license?.id;
+  const u = lic && statsCache.data?.byLicense?.[lic];
+  if (!S.crm?.stats?.url) return null;
+  if (!lic) return 'Ingen licens än';
+  if (!u) return statsCache.data ? 'Ingen användning senaste 30 dagarna' : null;
+  return `30 dagar: ${u.search} sökningar · ${u.go} Kör · ${u.activeDays} dagar · senast ${fmtDate(u.last)}`;
+}
+
 const S = { key: null, salt: null, iter: null, crm: null, sha: null, view: 'home', sel: null, filter: 'active', saving: false, hiddenAt: 0 };
 let root, body, statusEl;
 
@@ -167,10 +189,13 @@ function viewHome() {
         h('div', { class: 'n' }, c.company),
         h('div', { class: 'm' }, h('span', { class: `tag st-${c.status}` }, STATUSES[c.status]),
           c.license ? h('span', { class: 'tag unknown' }, c.license.active === false ? 'Licens pausad' : `Licens${c.license.expires ? ` t.o.m. ${c.license.expires}` : ''}`) : ''),
-        h('div', { class: 'm' }, `Betalat ${fmtKr(totalPaid(c))} · senast ${lp ? fmtDate(lp.date) : '–'}`)),
+        h('div', { class: 'm' }, `Betalat ${fmtKr(totalPaid(c))} · senast ${lp ? fmtDate(lp.date) : '–'}`),
+        usageLine(c) ? h('div', { class: 'm use' }, usageLine(c)) : ''),
       h('span', { class: 'chev' }, '›'));
   }) : h('li', { class: 'empty' }, 'Inga kunder här.'));
-  body.replaceChildren(tiles, h('div', { class: 'brow' }, seg,
+  // Hämta statistik i bakgrunden och rita om när den kommit
+  if (S.crm.stats?.url && Date.now() - statsCache.at > 300000) loadStats().then(() => { if (S.view === 'home' && S.crm) viewHome(); });
+  body.replaceChildren(tiles, statsCache.err ? h('p', { class: 'hint bad' }, `Statistik: ${statsCache.err}`) : '', h('div', { class: 'brow' }, seg,
     h('button', { class: 'ghost', type: 'button', onclick: () => { S.view = 'new'; render(); } }, '+ Ny kund')), ul);
 }
 const tile = (label, value) => h('div', { class: 'btile' }, h('small', {}, label), h('b', {}, value));
@@ -210,6 +235,7 @@ function viewCustomer() {
   const contact = h('div', { class: 'bcard bcontact' },
     h('div', { class: 'n big' }, c.company),
     h('div', { class: 'm' }, h('span', { class: `tag st-${c.status}` }, STATUSES[c.status]), c.price ? ` ${fmtKr(c.price)}/mån` : ''),
+    usageLine(c) ? h('div', { class: 'm use' }, usageLine(c)) : '',
     h('div', { class: 'blinks' },
       c.email ? h('a', { href: `mailto:${encodeURIComponent(c.email).replace('%40', '@')}` }, '✉︎ ', c.email) : '',
       c.phone ? h('a', { href: `tel:${c.phone.replace(/[^\d+]/g, '')}` }, '☎︎ ', c.phone) : '',
@@ -308,9 +334,29 @@ function viewSettings() {
     } }, h('b', {}, 'GitHub-nyckel'),
     h('p', { class: 'hint' }, S.crm.github?.token ? 'En nyckel finns sparad (krypterad).' : 'Ingen nyckel – ändringar sparas bara i den här telefonen.'),
     tok, h('button', { class: 'ghost wide', type: 'submit' }, 'Byt nyckel'), msg),
+    statsForm(),
     h('div', { class: 'bcard' }, h('b', {}, 'Säkerhet'),
       h('p', { class: 'hint' }, 'Företagsdelen låses automatiskt efter 5 minuter i bakgrunden. Allt sparas krypterat (AES-256) med din adminkod – utan koden går datan inte att läsa, inte ens för den som ser repot.'),
       h('button', { class: 'ghost wide', type: 'button', onclick: lock }, 'Lås nu')));
+}
+
+function statsForm() {
+  const url = h('input', { class: 'bi', type: 'url', placeholder: 'https://parkera-stats.….workers.dev', value: S.crm.stats?.url || '', autocomplete: 'off' });
+  const key = h('input', { class: 'bi', type: 'password', placeholder: S.crm.stats?.key ? 'Nyckel sparad (lämna tomt för att behålla)' : 'Statistiknyckel (STATS_KEY)', autocomplete: 'off' });
+  const msg = h('p', { class: 'hint' });
+  return h('form', { class: 'bcard', onsubmit: async (e) => {
+    e.preventDefault();
+    const u = url.value.trim();
+    if (u && !/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(u)) { msg.textContent = 'Adressen ska sluta på .workers.dev'; return; }
+    S.crm.stats = { url: u, key: key.value.trim() || S.crm.stats?.key || '' };
+    key.value = '';
+    msg.textContent = 'Testar…';
+    const d = await loadStats(true);
+    msg.textContent = d ? `Fungerar – ${Object.keys(d.byLicense || {}).length} företag med användning senaste 30 dagarna.` : `Fungerar inte: ${statsCache.err}`;
+    save('Statistikinställning');
+  } }, h('b', {}, 'Användningsstatistik'),
+  h('p', { class: 'hint' }, 'Visar per kund hur många sökningar och Kör-tryck de gjort. Kräver statistik-workern (se worker/README.md). Adressen ska också läggas in i config.js så att appen skickar händelser.'),
+  url, key, h('button', { class: 'ghost wide', type: 'submit' }, 'Spara och testa'), msg);
 }
 
 const back = () => h('button', { class: 'link bback', type: 'button', onclick: () => { S.view = 'home'; S.sel = null; render(); } }, '‹ Kunder');

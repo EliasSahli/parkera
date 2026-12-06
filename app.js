@@ -10,6 +10,7 @@ import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './p
 import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
 import { focusOn, clearMap } from './map.js';
 import { initBiz, openBiz } from './biz.js';
+import { STATS_URL } from './config.js';
 import {
   geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchApcoa, fetchAimo, fetchChargers,
   gbgCoverage,
@@ -21,7 +22,17 @@ if (window.top !== window.self) {
   throw new Error('Parkera kan inte visas i en ram');
 }
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '1.3.2';
+
+// ---------- Anonym statistik per företag (bara licens-id + händelse; ingen position, inga personuppgifter) ----------
+function track(e) {
+  try {
+    const lic = (store.get('license', '') || '').split('.')[0];
+    if (!STATS_URL || !lic) return;
+    const body = new Blob([JSON.stringify({ l: lic, e, v: APP_VERSION })], { type: 'text/plain' });
+    navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
+  } catch { /* statistik får aldrig störa appen */ }
+}
+const APP_VERSION = '1.4.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -242,6 +253,7 @@ $('hereBtn').addEventListener('click', () => {
 async function chooseDest(dest) {
   const req = ++state.req;
   state.dest = dest;
+  track('search');
   input.blur();
   setDetent('half');
   state.all = [];
@@ -448,6 +460,7 @@ function goLink(target, label, small = false) {
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = 'Kör';
+  a.addEventListener('click', () => track('go'));
   return a;
 }
 
@@ -600,6 +613,7 @@ paintArrive();
 let payTarget = null;
 function openPay(p) {
   payTarget = p;
+  track('pay');
   // Utan zonkod (t.ex. Apcoa-anläggning) men med EasyPark: EasyPark hittar platsen själv via GPS
   const key = p.source === 'aimo' ? 'aimo' : p.payCode ? settings.payApp : p.source === 'apcoa' && !p.easypark ? 'apcoaflow' : 'easypark';
   const app = PAY_APPS[key] || PAY_APPS.pgbg;
@@ -816,6 +830,7 @@ async function checkLicense({ quiet = false } = {}) {
     if (r.state === 'ok') store.set('licenseOk', { at: Date.now(), id: r.id, company: r.company, expires: r.expires, admin: r.admin });
     $('bizBtn').hidden = !(r.state === 'ok' ? r.admin : store.get('licenseOk', null)?.admin);
     lockEl.hidden = true;
+    if (!sessionStorage.getItem('parkera.opened')) { sessionStorage.setItem('parkera.opened', '1'); track('open'); }
     $('licensee').textContent = `Licensierad till ${r.company}${r.expires ? ` · giltig till ${r.expires}` : ''}`;
     return true;
   }

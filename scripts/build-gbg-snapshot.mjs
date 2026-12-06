@@ -23,7 +23,7 @@ const LISTS = [
 
 // Kortare fil: 5 decimaler (~1 m) och inga tomma fält
 const round = (v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : Array.isArray(v) ? v.map(round) : v);
-function compact(item) {
+export function compact(item) {
   const out = {};
   for (const [k, v] of Object.entries(item)) {
     if (v == null || v === '') continue;

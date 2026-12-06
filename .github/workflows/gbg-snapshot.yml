@@ -20,11 +20,14 @@ on:
       - 'scripts/build-nobil.mjs'
       - 'scripts/build-apcoa.mjs'
       - 'scripts/build-aimo.mjs'
+      - 'scripts/build-osm.mjs'
+      - 'scripts/health.mjs'
       - 'nobil.js'
 
 permissions:
   contents: write
   pages: write
+  issues: write
 
 concurrency:
   group: gbg-snapshot
@@ -51,6 +54,11 @@ jobs:
           node scripts/build-gbg-snapshot.mjs
 
       # Kranskommunerna: slår upp de handplockade anläggningarna i OpenStreetMap (ingen nyckel behövs)
+      # Alla parkeringar i OpenStreetMap för regionen – appen frågar inte OSM:s servrar vid sökning
+      - name: OpenStreetMap
+        continue-on-error: true
+        run: node scripts/build-osm.mjs
+
       # Laddplatser från NOBIL (secret NOBIL_KEY). Saknas den hoppas steget över.
       - name: Laddplatser (NOBIL)
         continue-on-error: true
@@ -71,6 +79,22 @@ jobs:
       - name: Handplockade anläggningar
         continue-on-error: true
         run: node scripts/build-curated.mjs
+
+      # Larm: rasar eller försvinner en källa läggs gårdagens data tillbaka och ett ärende skapas
+      - name: Hälsokoll
+        id: health
+        run: node scripts/health.mjs
+
+      - name: Larma via GitHub-ärende
+        if: steps.health.outputs.alerts != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALERTS: ${{ steps.health.outputs.alerts }}
+        run: |
+          TITLE="Datalarm: en källa till Parkera behöver kollas"
+          BODY=$(printf "Nattjobbet %s hittade:\n\n%s\n\nAppen använder gårdagens data för källor som rasat. Se data/health.json." "$(date -u +%Y-%m-%d)" "$ALERTS")
+          OPEN=$(gh issue list --state open --search "Datalarm in:title" --json number --jq '.[0].number')
+          if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
 
       - name: Spara om datan ändrats
         id: commit

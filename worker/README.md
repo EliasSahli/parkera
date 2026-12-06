@@ -16,3 +16,15 @@ Låter alla använda Göteborgs Stads data utan egen nyckel. Gratis upp till 100
 - Nyckeln ligger bara som hemlighet i Cloudflare, aldrig i koden eller webbläsaren.
 - Servern svarar bara för koordinater i Göteborgsområdet och bara till appens adress.
 - Svar cachas 60 sekunder, så att samma sökning inte belastar Göteborgs API.
+
+
+## Statistik (worker/stats.js)
+
+Anonym användning per företag: antal öppningar, sökningar, Kör- och Betala-tryck per dag. Ingen position, IP-adress eller personuppgift sparas.
+
+1. Cloudflare → **Storage & Databases → KV → Create** namespace `parkera-stats`.
+2. **Workers & Pages → Create → Worker**, namn `parkera-stats`, klistra in hela `worker/stats.js`, **Deploy**.
+3. Workerns **Settings → Bindings → Add → KV namespace**: variabelnamn `STATS`, välj `parkera-stats`.
+4. **Settings → Variables and Secrets → Add → Secret**: namn `STATS_KEY`, värde en lång slumpad text (spara den).
+5. Lägg adressen (t.ex. `https://parkera-stats.dittnamn.workers.dev`) i `config.js` → `STATS_URL` (eller be Claude göra det).
+6. I appen: Företaget → Inställningar → Användningsstatistik: adressen + `STATS_KEY` → Spara och testa.

@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://api.github.com https://tiles.openfreemap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://api.github.com https://*.workers.dev https://tiles.openfreemap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Parkera</title>
@@ -179,7 +179,7 @@
     <div class="about">
       <h3>Om Parkera</h3>
       <p>Skriv vart du ska och få tre val direkt: kör ända fram, närmaste parkering eller närmaste gratisparkering. Appen läser skyltreglerna åt dig, räknar ut vad det kostar för den tid du stannar och startar navigering och betalning.</p>
-      <p><b>Integritet:</b> inga konton och ingen spårning. Dina inställningar och senaste sökningar sparas bara i telefonen. Det du skriver i sökfältet skickas till OpenStreetMaps adressökning för att ge förslag.</p>
+      <p><b>Integritet:</b> inga konton och ingen spårning av dig. Dina inställningar och senaste sökningar sparas bara i telefonen. Parkera räknar anonymt hur många sökningar och knapptryck som görs per företag – utan position, namn eller annan personuppgift. Det du skriver i sökfältet skickas till OpenStreetMaps adressökning för att ge förslag.</p>
       <p><b>Data:</b> Göteborgs Stad (uppdateras varje natt), OpenStreetMap, NOBIL by Enova (laddplatser, CC BY 4.0) och handplockade anläggningar i kranskommunerna. Kontrollera alltid skyltarna på plats – appen kan ha fel.</p>
       <p class="hint"><span id="appVersion"></span> · <a href="https://github.com/EliasSahli/parkera/issues/new" target="_blank" rel="noopener">Rapportera fel eller föreslå något</a> · <button type="button" class="link" id="replayIntro">Visa introduktionen</button></p>
     </div>

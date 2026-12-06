@@ -161,7 +161,35 @@ function cacheSet(key, v) {
 }
 
 // Frågar båda speglarna samtidigt och tar det första svaret
+// ---------- Färdiga rutor från nattjobbet (data/<mapp>/index.json + en fil per ruta) ----------
+const tileSources = new Map();
+function tileSource(dir, maxAgeMs = 8 * 864e5) {
+  if (!tileSources.has(dir)) {
+    const index = fetch(`data/${dir}/index.json`, { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((i) => (i && i.cells && Object.keys(i.cells).length && Date.now() - Date.parse(i.generated) < maxAgeMs ? i : null))
+      .catch(() => null);
+    tileSources.set(dir, { index, cells: new Map() });
+  }
+  return tileSources.get(dir);
+}
+// -> lista, eller null om rutorna saknas/är för gamla (då används reserv)
+async function fromTiles(dir, lat, lon, radius) {
+  const src = tileSource(dir);
+  const index = await src.index;
+  if (!index) return null;
+  const v = encodeURIComponent(index.generated);
+  const lists = await Promise.all(cellsForRadius(lat, lon, radius + 60).filter((k) => index.cells[k]).map((k) => {
+    if (!src.cells.has(k)) src.cells.set(k, fetch(`data/${dir}/${k}.json?v=${v}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+    return src.cells.get(k);
+  }));
+  return lists.flat().filter((p) => haversine(lat, lon, p.lat, p.lon) <= radius + 60);
+}
+
+// OpenStreetMap: nattens rutor först. Bara om de saknas frågas Overpass direkt (reserv).
 export async function fetchOsmParkings(lat, lon, radius) {
+  const tiles = await fromTiles('osm', lat, lon, radius);
+  if (tiles) return tiles;
   const key = `osm2:${lat.toFixed(4)},${lon.toFixed(4)},${radius}`;
   const hit = cacheGet(key);
   if (hit) return hit;
@@ -239,23 +267,8 @@ function loadCell(index, key) {
 }
 // ---------- Laddplatser från NOBIL (data/nobil/, byggs av nattjobbet) ----------
 // Samma rutsystem som Göteborgsdatan. Saknas filerna (ingen nyckel än) blir det bara en tom lista.
-let nobilIndex = null;
-const nobilCells = new Map();
 export async function fetchChargers(lat, lon, radius) {
-  if (!nobilIndex) {
-    nobilIndex = fetch('data/nobil/index.json', { cache: 'no-cache' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((i) => (i && i.cells && Object.keys(i.cells).length ? i : null))
-      .catch(() => null);
-  }
-  const index = await nobilIndex;
-  if (!index) return [];
-  const v = encodeURIComponent(index.generated);
-  const lists = await Promise.all(cellsForRadius(lat, lon, radius + 60).filter((k) => index.cells[k]).map((k) => {
-    if (!nobilCells.has(k)) nobilCells.set(k, fetch(`data/nobil/${k}.json?v=${v}`).then((r) => (r.ok ? r.json() : [])).catch(() => []));
-    return nobilCells.get(k);
-  }));
-  return lists.flat().filter((p) => haversine(lat, lon, p.lat, p.lon) <= radius + 60);
+  return (await fromTiles('nobil', lat, lon, radius)) || [];
 }
 
 // ---------- Små färdiga datafiler: handplockade anläggningar och Apcoa ----------

@@ -379,3 +379,5 @@ a.ghost { color: var(--go); background: var(--fill); font: 600 15px var(--font);
 
 .cover-note { margin: 2px 4px 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .cover-note a { color: var(--go); }
+
+.m.use { color: var(--go); }
