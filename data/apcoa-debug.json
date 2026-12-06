@@ -1,0 +1,99 @@
+{
+ "cities": {
+  "goeteborg": 78,
+  "moelndal": 14,
+  "partille": 6,
+  "kungsbacka": 27,
+  "kungaelv": 1,
+  "lerum": 404,
+  "haerryda": 404,
+  "moelnlycke": 11,
+  "ale": 404,
+  "oeckeroe": 404,
+  "stenungsund": 404,
+  "alingsaas": 2,
+  "landvetter": 2,
+  "saevedalen": 0,
+  "askim": 6,
+  "torslanda": 3,
+  "hisings-backa": 1,
+  "vaestra-froelunda": 10
+ },
+ "samples": [
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/p-hus-city-goeteborg",
+   "parsed": {
+    "id": "apcoa-goeteborg-p-hus-city-goeteborg",
+    "source": "apcoa",
+    "name": "Parkering på plats P-hus City, Göteborg",
+    "kind": "Parkeringshus / anläggning",
+    "lat": 57.7061,
+    "lon": 11.97152,
+    "fee": "unknown",
+    "price": null,
+    "priceFrom": false,
+    "capacity": 450,
+    "access": "public",
+    "operator": "Apcoa",
+    "easypark": false,
+    "apcoaFlow": true,
+    "extra": "panded All sections are already collapsed Öppettider Öppet  Stängt  Öppet nu  Öppet  Öppettider  Öppet för in- och utfart måndag  00:00 - 00",
+    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/p-hus-city-goeteborg",
+    "monthlyOnly": false
+   },
+   "priceText": "P-hus City, Göteborg\nParkeringshus \nÖstra Larmgatan 3-7, 411 07 Göteborg \nFlera parkeringsmöjligheter i Göteborg \nVägbeskrivning\nVisa karta \nAtt aktivera kartan skickar data till Google. \nSe integritetspolicyn .\nTillåt en gång\nTillåt alltid\nHyra\nParkera \nHyra\nFörfina sökning \nParkering på plats P-hus City, Göteborg \nÖp",
+   "hasDestination": true,
+   "h1": true
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/brf-bjoerndammsterassen",
+   "parsed": {
+    "id": "apcoa-goeteborg-brf-bjoerndammsterassen",
+    "source": "apcoa",
+    "name": "Parkering på plats Brf Björndammsterassen",
+    "kind": "Parkeringshus / anläggning",
+    "lat": 57.73148,
+    "lon": 12.10817,
+    "fee": "unknown",
+    "price": null,
+    "priceFrom": false,
+    "capacity": 90,
+    "access": "public",
+    "operator": "Apcoa",
+    "easypark": false,
+    "apcoaFlow": true,
+    "extra": "panded All sections are already collapsed Öppettider Öppet  Stängt  Öppet nu  Öppet  Öppettider  Öppet för in- och utfart måndag  00:00 - 00",
+    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/brf-bjoerndammsterassen",
+    "monthlyOnly": false
+   },
+   "priceText": "rndammsterassen\nUtomhusparkering \nBjörndammsterrassen 9, 433 41 Göteborg \nFlera parkeringsmöjligheter i Göteborg \nVägbeskrivning\nVisa karta \nAtt aktivera kartan skickar data till Google. \nSe integritetspolicyn .\nTillåt en gång\nTillåt alltid\nParkera \nFörfina sökning \nParkering på plats Brf Björndammsterassen \nÖppna alla",
+   "hasDestination": true,
+   "h1": true
+  },
+  {
+   "link": "/hitta-parkering/parkering/goeteborg/fiskhamnsgatan-2",
+   "parsed": {
+    "id": "apcoa-goeteborg-fiskhamnsgatan-2",
+    "source": "apcoa",
+    "name": "Parkering på plats Fiskhamnsgatan 2",
+    "kind": "Parkeringshus / anläggning",
+    "lat": 57.69784,
+    "lon": 11.92415,
+    "fee": "unknown",
+    "price": null,
+    "priceFrom": false,
+    "capacity": 8,
+    "access": "public",
+    "operator": "Apcoa",
+    "easypark": false,
+    "apcoaFlow": true,
+    "extra": "panded All sections are already collapsed Öppettider Öppet  Stängt  Öppet nu  Fram till  Öppettider  Öppet för in- och utfart måndag  07:00",
+    "sourceUrl": "https://www.apcoa.se/hitta-parkering/parkering/goeteborg/fiskhamnsgatan-2",
+    "monthlyOnly": false
+   },
+   "priceText": "App\nFiskhamnsgatan 2\nUtomhusparkering \nFiskhamnsgatan 2, 414 58 Göteborg \nFlera parkeringsmöjligheter i Göteborg \nVägbeskrivning\nVisa karta \nAtt aktivera kartan skickar data till Google. \nSe integritetspolicyn .\nTillåt en gång\nTillåt alltid\nParkera \nFörfina sökning \nParkering på plats Fiskhamnsgatan 2 \nÖppna alla\nStäng",
+   "hasDestination": true,
+   "h1": true
+  }
+ ]
+}
