@@ -17,7 +17,7 @@ const REGION = { south: 57.3, north: 58.15, west: 11.5, east: 12.7 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- tolkning (ren, testbar) ----------
-const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ', aring: 'å', auml: 'ä', ouml: 'ö', Aring: 'Å', Auml: 'Ä', Ouml: 'Ö' };
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ', ndash: '–', mdash: '—', eacute: 'é', uuml: 'ü', aring: 'å', auml: 'ä', ouml: 'ö', Aring: 'Å', Auml: 'Ä', Ouml: 'Ö' };
 export function htmlToText(html) {
   return String(html)
     .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
