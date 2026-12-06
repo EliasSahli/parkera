@@ -1,0 +1,1 @@
+[{"id":"osm-way-708792467","source":"osm","name":"Parkering","kind":"Parkering","lat":57.98383,"lon":11.68675,"fee":"free","geom":{"type":"Polygon","coordinates":[[[11.68631,57.9838],[11.68661,57.98361],[11.6872,57.98383],[11.68689,57.98408],[11.68631,57.9838]]]},"access":"public","easypark":false}]

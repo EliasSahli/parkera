@@ -1,0 +1,36 @@
+{
+ "checked": "2026-12-06T21:32:48.074Z",
+ "sources": {
+  "Göteborgs Stad": {
+   "status": "ok",
+   "count": 3735,
+   "prev": 3735,
+   "generated": "2026-12-06T21:30:10.104Z"
+  },
+  "OpenStreetMap": {
+   "status": "ok",
+   "count": 11517,
+   "prev": null,
+   "generated": "2026-12-06T21:31:06.564Z"
+  },
+  "NOBIL (laddplatser)": {
+   "status": "ok",
+   "count": 939,
+   "prev": 939,
+   "generated": "2026-12-06T21:31:09.007Z"
+  },
+  "Apcoa": {
+   "status": "ok",
+   "count": 144,
+   "prev": 144,
+   "generated": "2026-12-06T20:52:19.985Z"
+  },
+  "Aimo Park": {
+   "status": "ok",
+   "count": 75,
+   "prev": 75,
+   "generated": "2026-12-06T20:55:25.732Z"
+  }
+ },
+ "alerts": []
+}
