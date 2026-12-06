@@ -9,6 +9,7 @@ import { attachChargers, chargingText } from './nobil.js';
 import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './panel.js';
 import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
 import { focusOn, clearMap } from './map.js';
+import { initBiz, openBiz } from './biz.js';
 import {
   geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchChargers,
   gbgCoverage,
@@ -20,7 +21,7 @@ if (window.top !== window.self) {
   throw new Error('Parkera kan inte visas i en ram');
 }
 const $ = (id) => document.getElementById(id);
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -115,7 +116,11 @@ input.addEventListener('focus', () => {
   if (!input.value.trim()) showRecentAsSuggestions();
   else if (sugItems.length) sugBox.hidden = false;
 });
-input.addEventListener('blur', () => setTimeout(hideSuggestions, 150));
+input.addEventListener('blur', () => setTimeout(() => {
+  hideSuggestions();
+  // Tangentbordet stängt utan sökning: kortet åker ner igen så att kartan och knapparna syns
+  if (!state.dest && !input.value.trim() && getDetent() === 'full' && document.activeElement !== input) setDetent('peek');
+}, 150));
 input.addEventListener('keydown', (e) => {
   if (sugBox.hidden || !sugItems.length) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -746,6 +751,11 @@ $('clearDest').addEventListener('click', () => {
   setDetent('peek');
 });
 
+// ---------- Företaget (bara admin) ----------
+initBiz();
+$('bizBtn').addEventListener('click', openBiz);
+$('sheetBg').addEventListener('click', () => { if (!$('biz').hidden) { $('biz').hidden = true; $('sheetBg').hidden = true; } });
+
 // ---------- Kort + karta direkt vid start ----------
 initPanel();
 ensureMap();
@@ -765,12 +775,14 @@ async function checkLicense({ quiet = false } = {}) {
   if (!quiet) lock('Parkera för företag', 'Kontrollerar licensen…', false);
   const r = await verifyLicense({ token, lastOk });
   if (allowed(r.state)) {
-    if (r.state === 'ok') store.set('licenseOk', { at: Date.now(), id: r.id, company: r.company, expires: r.expires });
+    if (r.state === 'ok') store.set('licenseOk', { at: Date.now(), id: r.id, company: r.company, expires: r.expires, admin: r.admin });
+    $('bizBtn').hidden = !(r.state === 'ok' ? r.admin : store.get('licenseOk', null)?.admin);
     lockEl.hidden = true;
     $('licensee').textContent = `Licensierad till ${r.company}${r.expires ? ` · giltig till ${r.expires}` : ''}`;
     return true;
   }
   store.set('licenseOk', null);
+  $('bizBtn').hidden = true;
   const msgs = {
     none: ['Parkera för företag', 'Parkera används via ert företags licens. Öppna inbjudningslänken ni fått, eller klistra in den här.'],
     invalid: ['Ogiltig kod', 'Koden stämmer inte. Kontrollera att hela länken kom med.'],
@@ -796,6 +808,7 @@ $('lockForm').addEventListener('submit', async (e) => {
   // Nyss godkänd: släpp in direkt och kolla i bakgrunden
   if (fresh) {
     $('licensee').textContent = `Licensierad till ${lastOk.company}`;
+    $('bizBtn').hidden = !lastOk.admin;
     checkLicense({ quiet: true });
   } else checkLicense();
   setInterval(() => checkLicense({ quiet: true }), RECHECK_MS);

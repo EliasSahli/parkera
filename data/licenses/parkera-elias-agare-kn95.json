@@ -3,5 +3,6 @@
   "hash": "b6fa77512c70352711a982c558145d63c772ee3298daf716814e99d8ba254177",
   "active": true,
   "expires": null,
-  "created": "2026-12-06"
+  "created": "2026-12-06",
+  "admin": true
 }

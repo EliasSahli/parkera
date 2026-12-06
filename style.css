@@ -322,3 +322,57 @@ button.link { background: none; border: 0; padding: 0; color: var(--go, #0a66d8)
 /* Helt uppdraget kort: dölj kartknapparna (som Apple Kartor) */
 .fabs { transition: opacity .2s; }
 @media (max-width: 819px) { body[data-detent="full"] .fabs { opacity: 0; pointer-events: none; } }
+
+/* ---------- Företaget (admin) ---------- */
+.sheet.biz { top: calc(8px + env(safe-area-inset-top)); max-height: none; align-content: start; grid-template-rows: auto auto auto 1fr; padding-bottom: 0; }
+.biz-head { display: flex; align-items: center; justify-content: space-between; }
+.biz-head h2 { margin: 0; }
+.biz-body { overflow-y: auto; min-height: 0; display: grid; gap: 12px; align-content: start; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.biz-status { margin: 0; font-size: 13px; color: var(--muted); min-height: 1em; }
+.biz-status.bad { color: #ff3b30; }
+.seg.btabs, .seg.seg3 { grid-template-columns: repeat(3, 1fr); }
+.bcard { background: var(--fill); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
+.bcard > b, .bcard summary { font-size: 16px; }
+.bi { font: 16px var(--font); padding: 10px 12px; border: 0; border-radius: 10px; background: var(--card); color: var(--ink); width: 100%; min-width: 0; }
+textarea.bi { resize: vertical; }
+.bf { display: grid; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.btiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btile { background: var(--fill); border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; }
+.btile small { color: var(--muted); font-size: 12px; font-weight: 600; }
+.btile b { font-size: 22px; }
+.brow { display: flex; gap: 8px; align-items: center; }
+.brow .seg { flex: 1; }
+.brow .ghost { height: 34px; white-space: nowrap; }
+.brow2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.brow3 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.brow3 input:nth-child(3) { grid-column: 1 / -1; }
+.brow3 button { grid-column: 1 / -1; height: 40px; }
+.blist { margin: 0; }
+.chev { color: var(--muted); font-size: 22px; }
+.n.big { font-size: 22px; font-weight: 700; }
+.blinks { display: grid; gap: 6px; font-size: 15px; }
+.blinks a { text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bh { display: flex; justify-content: space-between; align-items: baseline; }
+.bh span { color: var(--muted); font-size: 14px; }
+.blines { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.blines li { display: grid; grid-template-columns: 90px auto 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+.blines small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blines .x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.bbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.bbtns .ghost, .bbtns .primary, .bbtns a.ghost { height: 36px; font-size: 14px; padding: 0 12px; display: inline-flex; align-items: center; text-decoration: none; border-radius: 10px; }
+.ghost.danger { color: #ff3b30; }
+.out { word-break: break-all; font: 12px ui-monospace, Menlo, monospace; background: var(--card); padding: 8px 10px; border-radius: 10px; }
+.blog { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.blog li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: 14px; line-height: 1.35; }
+.blog small { color: var(--muted); font-size: 12px; }
+.bi-ic { text-align: center; }
+.steps { padding-left: 18px; margin: 0; display: grid; gap: 4px; }
+.bback { justify-self: start; font-size: 16px; text-decoration: none; }
+.tag.st-lead { background: var(--unk-bg); color: var(--muted); }
+.tag.st-trial { background: rgba(0,122,255,.14); color: var(--go); }
+.tag.st-active { background: var(--free-bg); color: var(--free); }
+.tag.st-paused { background: var(--paid-bg); color: var(--paid); }
+.tag.st-ended { background: rgba(255,59,48,.12); color: #ff3b30; }
+@media (min-width: 820px) { .sheet.biz { left: auto; right: 12px; top: 12px; bottom: 12px; width: 460px; border-radius: 16px; margin: 0; } }
+a.ghost { color: var(--go); background: var(--fill); font: 600 15px var(--font); }
+.bcard .ghost, .bcard a.ghost { background: var(--card); }

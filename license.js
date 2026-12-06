@@ -65,7 +65,7 @@ export async function verifyLicense({ token, fetchImpl = fetch, now = Date.now()
   if (!sameHex(String(rec.hash || '').toLowerCase(), hash)) return { state: 'invalid' };
   if (rec.active === false) return { state: 'revoked', company: rec.company };
   if (expired(rec, now)) return { state: 'expired', company: rec.company, expires: rec.expires };
-  return { state: 'ok', id: t.id, company: String(rec.company || ''), expires: rec.expires || null };
+  return { state: 'ok', id: t.id, company: String(rec.company || ''), expires: rec.expires || null, admin: rec.admin === true };
 }
 
 export const allowed = (state) => state === 'ok' || state === 'offline';
