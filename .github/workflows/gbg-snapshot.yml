@@ -78,7 +78,9 @@ jobs:
         run: node scripts/build-aimo.mjs
 
       # Sond: går Transportstyrelsens trafikföreskrifter (STFS) att läsa? Skriver bara en sammanfattning.
+      # Körs inte varje natt: Transportstyrelsen släpper inte in GitHubs servrar (anslutningen tar timeout)
       - name: STFS-sond
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         run: node scripts/probe-stfs.mjs
 
