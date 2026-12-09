@@ -122,15 +122,53 @@
 
   <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Parkera">
     <div class="intro-card">
-      <div class="logo big">P</div>
-      <h2>Välkommen till Parkera</h2>
-      <ol class="steps">
-        <li><b>Skriv vart du ska</b> – eller tryck ➤ för att parkera där du är.</li>
-        <li><b>Välj hur länge du stannar.</b> Parkera läser skyltreglerna och visar bara platser där du får stå så länge – med priset uträknat.</li>
-        <li><b>Tryck Kör</b> för navigering och <b>Betala</b> för att öppna din parkeringsapp med zonkoden klar.</li>
-      </ol>
-      <p class="hint">Grönt = gratis, gult = avgift, grått = passar inte. Elbil eller tillstånd för rörelsehindrade? Slå på det under filtren.</p>
-      <button type="button" class="primary wide" id="introDone">Kom igång</button>
+      <div class="intro-pages" id="introPages">
+        <section class="ip" aria-label="Välkommen">
+          <div class="logo big">P</div>
+          <h2>Välkommen till Parkera</h2>
+          <p class="lead">Parkeringar i hela Göteborg med kranskommuner – med regler och priser uträknade åt dig.</p>
+          <div class="bigstats">
+            <div><b id="stPlaces">–</b><span>parkeringar</span></div>
+            <div><b id="stSpaces">–</b><span>bilplatser, ungefär</span></div>
+          </div>
+          <p class="hint" id="stNote">Uppdateras varje natt.</p>
+        </section>
+        <section class="ip" aria-label="Tre val">
+          <h2>Skriv vart du ska</h2>
+          <p class="lead">Du får tre val direkt: köra ända fram, närmaste parkering eller närmaste gratis.</p>
+          <p class="ex-title">Exempel: <b id="ex1Name">Liseberg</b> · en vardag kl 14 · 2 h</p>
+          <div class="ex" id="ex1"><p class="hint">Räknar…</p></div>
+        </section>
+        <section class="ip" aria-label="Parkeringstid">
+          <h2>Säg hur länge du stannar</h2>
+          <p class="lead">Parkera läser skyltreglerna, räknar ut priset och döljer platser där du inte får stå så länge.</p>
+          <p class="ex-title">Exempel: <b id="ex2Name">Götaplatsen</b> · en vardag kl 14</p>
+          <div class="ex" id="ex2"><p class="hint">Räknar…</p></div>
+        </section>
+        <section class="ip" aria-label="Kör och betala">
+          <h2>Tryck Kör – och Betala</h2>
+          <p class="lead"><b>Kör</b> öppnar Apple Kartor eller Google Maps. <b>Betala</b> öppnar din parkeringsapp med rätt zonkod, så slipper du leta efter skylten.</p>
+          <p class="ex-title">Exempel: <b id="ex3Name">Järntorget</b></p>
+          <div class="ex" id="ex3"><p class="hint">Räknar…</p></div>
+        </section>
+        <section class="ip" aria-label="Fler funktioner">
+          <h2>Fler smarta val</h2>
+          <ul class="feats">
+            <li><span class="fi">➤</span><span><b>Parkera här</b> – hittar parkering där du står just nu.</span></li>
+            <li><span class="fi">⚡</span><span><b>Ladda elbilen</b> – visar bara platser med laddare. <span id="ex4"></span></span></li>
+            <li><span class="fi">♿</span><span><b>Tillstånd för rörelsehindrade</b> – visar platserna för rörelsehindrade och räknar med tillståndets regler.</span></li>
+            <li><span class="fi">🚆</span><span><b>Pendelparkeringar</b> – märkta så att du ser dem direkt.</span></li>
+            <li><span class="fi">🕘</span><span><b>Jag kommer senare</b> – välj ankomsttid så räknas reglerna för då.</span></li>
+          </ul>
+          <p class="hint">Grönt = gratis, gult = avgift, grått = passar inte. Kontrollera alltid skyltarna på plats.</p>
+        </section>
+      </div>
+      <div class="intro-nav">
+        <button type="button" class="ghost" id="introBack">Tillbaka</button>
+        <div class="dots" id="introDots" aria-hidden="true"></div>
+        <button type="button" class="primary" id="introNext">Nästa</button>
+      </div>
+      <button type="button" class="link skip" id="introDone">Hoppa över</button>
     </div>
   </div>
 

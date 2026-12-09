@@ -4,6 +4,7 @@
 //
 //   node scripts/build-osm.mjs
 import { fromOsm } from '../core.js';
+import { mergeParts } from '../merge.js';
 import { compact, writeSnapshot } from './build-gbg-snapshot.mjs';
 
 const DIR = new URL('../data/osm/', import.meta.url);
@@ -28,7 +29,8 @@ export async function buildOsm({ fetchImpl = fetch } = {}) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!Array.isArray(data.elements)) throw new Error('svar utan element');
-        const items = data.elements.map(fromOsm).filter(Boolean).map(compact);
+        // Parkeringshus som är ritade i flera bitar blir en parkering
+        const items = mergeParts(data.elements.map(fromOsm).filter(Boolean)).map(compact);
         return { generated: new Date().toISOString(), counts: { osm: items.length }, reused: [], items };
       } catch (e) {
         lastErr = new Error(`${url}: ${e.message}`);

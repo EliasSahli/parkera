@@ -24,6 +24,8 @@ on:
       - 'scripts/health.mjs'
       - 'nobil.js'
       - 'scripts/probe-stfs.mjs'
+      - 'merge.js'
+      - 'scripts/build-stats.mjs'
 
 permissions:
   contents: write
@@ -92,6 +94,11 @@ jobs:
       - name: Hälsokoll
         id: health
         run: node scripts/health.mjs
+
+      # Antal parkeringar och bilplatser till välkomstsidan
+      - name: Statistik
+        continue-on-error: true
+        run: node scripts/build-stats.mjs
 
       - name: Larma via GitHub-ärende
         if: steps.health.outputs.alerts != ''

@@ -11,6 +11,7 @@ import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
 import { focusOn, clearMap } from './map.js';
 import { initBiz, openBiz } from './biz.js';
 import { STATS_URL } from './config.js';
+import { initIntro } from './intro.js';
 import {
   geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchApcoa, fetchAimo, fetchChargers,
   gbgCoverage,
@@ -32,7 +33,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.4.2';
+const APP_VERSION = '1.5.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -786,8 +787,13 @@ $('aboutLink').addEventListener('click', () => {
 });
 
 // ---------- Introduktion första gången ----------
-function showIntro(show) { $('intro').hidden = !show; }
-$('introDone').addEventListener('click', () => { store.set('introSeen', true); showIntro(false); $('q').focus(); });
+const intro = initIntro({
+  appId: settings.appId,
+  payApp: () => settings.payApp,
+  onDone: () => { store.set('introSeen', true); intro.close(); $('q').focus(); },
+});
+function showIntro(show) { if (show) intro.open(); else intro.close(); }
+$('introDone').addEventListener('click', () => { store.set('introSeen', true); intro.close(); });
 $('replayIntro').addEventListener('click', () => { closeSettings(); showIntro(true); });
 if (!store.get('introSeen', false) && !new URLSearchParams(location.search).has('here')) showIntro(true);
 

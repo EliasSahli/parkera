@@ -1,5 +1,6 @@
 // sources.js – hämtar data från nätet (körs i webbläsaren)
 import { fromOsm, fromGbg, buildOverpassQuery, haversine } from './core.js';
+import { mergeParts } from './merge.js';
 import { PROXY_URL } from './config.js';
 import { cellsForRadius } from './tiles.js';
 
@@ -210,7 +211,7 @@ export async function fetchOsmParkings(lat, lon, radius) {
   try {
     const elements = await Promise.any(attempts);
     ctrl.abort(); // avbryt den långsammare
-    const items = elements.map(fromOsm).filter(Boolean);
+    const items = mergeParts(elements.map(fromOsm).filter(Boolean));
     cacheSet(key, items);
     return items;
   } catch (e) {
