@@ -1,0 +1,26 @@
+{
+ "checked": "2026-12-09T20:36:52.834Z",
+ "host": "https://rdt.transportstyrelsen.se",
+ "robots": {
+  "status": null,
+  "error": "fetch failed",
+  "text": null
+ },
+ "pages": [
+  {
+   "path": "/rdt/defaultstfs.aspx",
+   "status": null,
+   "error": "fetch failed"
+  },
+  {
+   "path": "/rdt/",
+   "status": null,
+   "error": "fetch failed"
+  },
+  {
+   "path": "/",
+   "status": null,
+   "error": "fetch failed"
+  }
+ ]
+}
