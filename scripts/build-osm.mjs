@@ -1,6 +1,6 @@
 // Hämtar alla parkeringar i OpenStreetMap för Göteborgsregionen en gång per natt och sparar dem
 // i rutor (data/osm/). Då frågar appen inte OpenStreetMaps volontärdrivna servrar vid varje sökning.
-// Data © OpenStreetMap-bidragsgivare, ODbL.
+// Data © OpenStreetMap-bidragsgivare, ODbL. Parkeringshus i flera bitar slås ihop (merge.js).
 //
 //   node scripts/build-osm.mjs
 import { fromOsm } from '../core.js';
