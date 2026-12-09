@@ -191,7 +191,7 @@ async function fromTiles(dir, lat, lon, radius) {
 // OpenStreetMap: nattens rutor först. Bara om de saknas frågas Overpass direkt (reserv).
 export async function fetchOsmParkings(lat, lon, radius) {
   const tiles = await fromTiles('osm', lat, lon, radius);
-  if (tiles) return tiles;
+  if (tiles) return mergeParts(tiles); // även här – om nattens OSM-hämtning inte hunnit slå ihop
   const key = `osm2:${lat.toFixed(4)},${lon.toFixed(4)},${radius}`;
   const hit = cacheGet(key);
   if (hit) return hit;
