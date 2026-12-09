@@ -23,6 +23,7 @@ on:
       - 'scripts/build-osm.mjs'
       - 'scripts/health.mjs'
       - 'nobil.js'
+      - 'scripts/probe-stfs.mjs'
 
 permissions:
   contents: write
@@ -75,6 +76,11 @@ jobs:
       - name: Aimo Park
         continue-on-error: true
         run: node scripts/build-aimo.mjs
+
+      # Sond: går Transportstyrelsens trafikföreskrifter (STFS) att läsa? Skriver bara en sammanfattning.
+      - name: STFS-sond
+        continue-on-error: true
+        run: node scripts/probe-stfs.mjs
 
       - name: Handplockade anläggningar
         continue-on-error: true

@@ -51,12 +51,16 @@ export function fromOsm(el) {
     street_side: 'Gatuparkering',
     lane: 'Gatuparkering',
   }[t.parking] || 'Parkering';
+  // Pendelparkering (park_ride=yes/bus/train/tram …) – visas som egen sort
+  const parkRide = !!t.park_ride && t.park_ride !== 'no';
+  const shownKind = parkRide ? 'Pendelparkering' : kind;
 
   return {
     id: `osm-${el.type}-${el.id}`,
     source: 'osm',
-    name: t.name || t.operator || kind,
-    kind,
+    name: t.name || t.operator || shownKind,
+    kind: shownKind,
+    commuter: parkRide || null,
     lat,
     lon,
     fee,

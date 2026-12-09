@@ -32,7 +32,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -494,7 +494,7 @@ function renderList() {
       p.freeSpaces != null ? `<span class="tag occ">${p.freeSpaces} lediga</span>` : '',
       p.access === 'customers' ? '<span class="tag cust">Endast kunder</span>' : '',
       p.gbgKind === 'private' ? '<span class="tag kind">P-hus / anläggning</span>' : '',
-      p.gbgKind === 'commuter' ? '<span class="tag kind">Pendelparkering</span>' : '',
+      (p.gbgKind === 'commuter' || p.commuter) ? '<span class="tag kind">Pendelparkering</span>' : '',
       p.source === 'gbg' ? '<span class="tag gbg">Göteborgs Stad</span>' : '',
       p.source === 'curated' ? '<span class="tag kind">Handplockad</span>' : '',
       p.source === 'apcoa' ? '<span class="tag kind">Apcoa</span>' : '',

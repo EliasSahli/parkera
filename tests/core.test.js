@@ -104,3 +104,14 @@ test('Göteborg: pris föredrar textbeskrivning', () => {
   const p = fromGbg({ Lat: 57.7, Long: 11.97, ParkingCost: '25 kr/tim vardagar 9-18', CurrentParkingCost: 25 }, 'toll');
   assert.equal(p.price, '25 kr/tim vardagar 9-18');
 });
+
+test('fromOsm: park_ride blir pendelparkering', () => {
+  const p = fromOsm({ type: 'node', id: 1, lat: 57.7, lon: 12, tags: { amenity: 'parking', park_ride: 'train', fee: 'no' } });
+  assert.equal(p.kind, 'Pendelparkering');
+  assert.equal(p.commuter, true);
+  assert.equal(p.name, 'Pendelparkering');
+  assert.equal(p.fee, 'free');
+  const q = fromOsm({ type: 'node', id: 2, lat: 57.7, lon: 12, tags: { amenity: 'parking', park_ride: 'no' } });
+  assert.equal(q.kind, 'Parkering');
+  assert.equal(q.commuter, null);
+});
