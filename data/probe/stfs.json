@@ -1,26 +1,27 @@
 {
- "checked": "2026-12-09T20:36:52.834Z",
+ "checked": "2026-12-09T20:44:27.186Z",
  "host": "https://rdt.transportstyrelsen.se",
  "robots": {
   "status": null,
-  "error": "fetch failed",
+  "error": "fetch failed | UND_ERR_CONNECT_TIMEOUT | Connect Timeout Error (attempted address: rdt.transportstyrelsen.se:443, timeout: 10000ms)",
   "text": null
+ },
+ "curl": {
+  "https://rdt.transportstyrelsen.se/robots.txt": "fel: curl: (28) Connection timed out after 25002 milliseconds",
+  "https://rdt.transportstyrelsen.se/rdt/defaultstfs.aspx": "fel: curl: (28) Connection timed out after 25000 milliseconds",
+  "https://www.stfs.se/": "fel: curl: (28) Connection timed out after 25000 milliseconds",
+  "http://www.stfs.se/": "301 0 165.160.15.20 http://www.stfs.se/"
  },
  "pages": [
   {
    "path": "/rdt/defaultstfs.aspx",
    "status": null,
-   "error": "fetch failed"
+   "error": "fetch failed | UND_ERR_CONNECT_TIMEOUT | Connect Timeout Error (attempted address: rdt.transportstyrelsen.se:443, timeout: 10000ms)"
   },
   {
-   "path": "/rdt/",
+   "path": "/rdt/AF06_Search.aspx?UseStfs=1",
    "status": null,
-   "error": "fetch failed"
-  },
-  {
-   "path": "/",
-   "status": null,
-   "error": "fetch failed"
+   "error": "fetch failed | UND_ERR_CONNECT_TIMEOUT | Connect Timeout Error (attempted address: rdt.transportstyrelsen.se:443, timeout: 10000ms)"
   }
  ]
 }
