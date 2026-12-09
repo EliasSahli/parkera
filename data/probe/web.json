@@ -1,0 +1,343 @@
+{
+ "checked": "2026-12-09T21:00:28.140Z",
+ "photon": [
+  {
+   "q": "Allum",
+   "variant": "app",
+   "status": 200,
+   "ms": 3751,
+   "names": [
+    "Allum (Partille, SE)",
+    "Allum (Larvik, NO)",
+    "Allum (Holmestrand, NO)",
+    "Allum (Larvik, NO)",
+    "Allum River (, AU)",
+    "Allume (Roccalumera, IT)",
+    "Allums (Forest of Dean, GB)",
+    "Allums (Big Sandy, US)"
+   ]
+  },
+  {
+   "q": "Allum",
+   "variant": "plain",
+   "status": 200,
+   "ms": 3748,
+   "names": [
+    "Allum (Holmestrand, NO)",
+    "Allum (Larvik, NO)",
+    "Allum (Larvik, NO)",
+    "Allum (Partille, SE)",
+    "Allumiere (Roma Capitale, IT)",
+    "Allum River (, AU)",
+    "Allume (Roccalumera, IT)",
+    "Allum Green (New Forest, GB)"
+   ]
+  },
+  {
+   "q": "Allum Partille",
+   "variant": "app",
+   "status": 200,
+   "ms": 4707,
+   "names": [
+    "Allum (Partille, SE)"
+   ]
+  },
+  {
+   "q": "Allum Partille",
+   "variant": "plain",
+   "status": 200,
+   "ms": 4621,
+   "names": [
+    "Allum (Partille, SE)"
+   ]
+  },
+  {
+   "q": "Partille centrum",
+   "variant": "app",
+   "status": 200,
+   "ms": 6404,
+   "names": [
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)"
+   ]
+  },
+  {
+   "q": "Partille centrum",
+   "variant": "plain",
+   "status": 200,
+   "ms": 6803,
+   "names": [
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)",
+    "Partille centrum (Partille, SE)"
+   ]
+  },
+  {
+   "q": "Mölndals sjukhus",
+   "variant": "app",
+   "status": 200,
+   "ms": 5844,
+   "names": [
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)"
+   ]
+  },
+  {
+   "q": "Mölndals sjukhus",
+   "variant": "plain",
+   "status": 200,
+   "ms": 4436,
+   "names": [
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)",
+    "Mölndals sjukhus (Mölndal, SE)"
+   ]
+  },
+  {
+   "q": "Kungsbacka station",
+   "variant": "app",
+   "status": 200,
+   "ms": 5155,
+   "names": [
+    "Kungsbacka station (Kungsbacka, SE)",
+    "Kungsbacka station (Kungsbacka, SE)"
+   ]
+  },
+  {
+   "q": "Kungsbacka station",
+   "variant": "plain",
+   "status": 200,
+   "ms": 5651,
+   "names": [
+    "Kungsbacka station (Kungsbacka, SE)",
+    "Kungsbacka station (Kungsbacka, SE)",
+    "Åsa station (Kläppa, SE)",
+    "Åsa station (Kläppa, SE)"
+   ]
+  },
+  {
+   "q": "Lindholmen",
+   "variant": "app",
+   "status": 200,
+   "ms": 4763,
+   "names": [
+    "Lindholmen (Göteborgs Stad, SE)",
+    "Lindholmen (Öckerö, SE)",
+    "Lindholmen (Göteborg, SE)",
+    "Lindholmen (Göteborg, SE)",
+    "Lindholmen (Öckerö, SE)",
+    "Lindholmen (Aröd, SE)",
+    "Lindholmen (Göteborg, SE)",
+    "Lindholmen (Göteborg, SE)"
+   ]
+  },
+  {
+   "q": "Lindholmen",
+   "variant": "plain",
+   "status": 200,
+   "ms": 4329,
+   "names": [
+    "Lindholmen (Stockholms län, SE)",
+    "Lindholmen (Norrtälje, SE)",
+    "Lindholmen (Lindholmen, SE)",
+    "Lindholmen (Stockholm, SE)",
+    "Lindholmen (Loviisa, FI)",
+    "Lindholmen (Strömstads kommun, SE)",
+    "Lindholmen (Sipoo, FI)",
+    "Lindholmen (Nynäshamns kommun, SE)"
+   ]
+  },
+  {
+   "q": "Al",
+   "variant": "app",
+   "status": 200,
+   "ms": 4047,
+   "names": [
+    "Ale kommun (Västra Götalands län, SE)",
+    "Allhelgonakyrkan (Göteborg, SE)",
+    "Ale Torg (Nödinge, SE)",
+    "Alpdammen (Göteborg, SE)",
+    "Alvered (Mölndal, SE)",
+    "Alleby (Göteborg, SE)",
+    "Älvsborgsbron (Göteborg, SE)",
+    "Gamla Älvsborg (Göteborg, SE)"
+   ]
+  },
+  {
+   "q": "Al",
+   "variant": "plain",
+   "status": 200,
+   "ms": 3665,
+   "names": [
+    "Alba / Scotland (, GB)",
+    "Algérie (, DZ)",
+    "Alaska (, US)",
+    "Alabama (, US)",
+    "Alessandria (, IT)",
+    "Alberta (, CA)",
+    "Deutschland (, DE)",
+    "Shqipëria (, AL)"
+   ]
+  }
+ ],
+ "overpass": {
+  "partilleCentrum": {
+   "status": 200,
+   "ms": 39670,
+   "count": 9,
+   "elements": [
+    {
+     "id": 14030271,
+     "tags": {
+      "highway": "residential",
+      "lit": "yes",
+      "maxspeed": "30",
+      "name": "Bysmedsvägen",
+      "parking:both": "no",
+      "sidewalk": "no",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7409605,
+      "lon": 12.0962866
+     }
+    },
+    {
+     "id": 256087046,
+     "tags": {
+      "highway": "unclassified",
+      "lane_markings": "no",
+      "maxspeed": "30",
+      "maxspeed:advisory": "20",
+      "name": "Gamla Kronvägen",
+      "parking:both": "no",
+      "smoothness": "good",
+      "surface": "sett"
+     },
+     "c": {
+      "lat": 57.7396835,
+      "lon": 12.1067114
+     }
+    },
+    {
+     "id": 1032574999,
+     "tags": {
+      "highway": "service",
+      "parking:both": "no",
+      "service": "parking_aisle",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7408445,
+      "lon": 12.0960236
+     }
+    },
+    {
+     "id": 1300449033,
+     "tags": {
+      "highway": "service",
+      "parking:both": "no",
+      "service": "parking_aisle",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7408693,
+      "lon": 12.0962318
+     }
+    },
+    {
+     "id": 1300449034,
+     "tags": {
+      "highway": "service",
+      "parking:both": "street_side",
+      "parking:both:orientation": "perpendicular",
+      "service": "parking_aisle",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7408496,
+      "lon": 12.0961248
+     }
+    },
+    {
+     "id": 1300449035,
+     "tags": {
+      "highway": "service",
+      "parking:both": "street_side",
+      "parking:both:orientation": "perpendicular",
+      "service": "parking_aisle",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7408033,
+      "lon": 12.0960392
+     }
+    },
+    {
+     "id": 1300449037,
+     "tags": {
+      "highway": "residential",
+      "lit": "yes",
+      "maxspeed": "30",
+      "name": "Mellbyvägen",
+      "parking:right": "no",
+      "sidewalk:right": "separate",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7404967,
+      "lon": 12.0942663
+     }
+    },
+    {
+     "id": 1300449038,
+     "tags": {
+      "highway": "residential",
+      "lit": "yes",
+      "maxspeed": "30",
+      "name": "Mellbyvägen",
+      "parking:right": "no",
+      "sidewalk:right": "separate",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7407112,
+      "lon": 12.0972184
+     }
+    },
+    {
+     "id": 1300449039,
+     "tags": {
+      "highway": "residential",
+      "lit": "yes",
+      "maxspeed": "30",
+      "name": "Mellbyvägen",
+      "parking:left": "street_side",
+      "parking:left:orientation": "perpendicular",
+      "parking:right": "no",
+      "sidewalk:right": "separate",
+      "surface": "asphalt"
+     },
+     "c": {
+      "lat": 57.7406198,
+      "lon": 12.0962203
+     }
+    }
+   ]
+  },
+  "regionCount": {
+   "status": 502,
+   "ms": 139
+  },
+  "partilleAmenity": {
+   "status": 502,
+   "ms": 424
+  }
+ }
+}
