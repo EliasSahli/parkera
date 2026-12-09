@@ -32,7 +32,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -123,11 +123,14 @@ input.addEventListener('input', () => {
   sugTimer = setTimeout(() => runSuggest(q), 180);
 });
 input.addEventListener('focus', () => {
+  setSearching(true);
   setDetent('full'); // som Apple Kartor: kortet åker upp när man söker
   if (!input.value.trim()) showRecentAsSuggestions();
   else if (sugItems.length) sugBox.hidden = false;
 });
 input.addEventListener('blur', () => setTimeout(() => {
+  if (document.activeElement === input) return;
+  setSearching(false);
   hideSuggestions();
   // Tangentbordet stängt utan sökning: kortet åker ner igen så att kartan och knapparna syns
   if (!state.dest && !input.value.trim() && getDetent() === 'full' && document.activeElement !== input) setDetent('peek');
@@ -144,17 +147,50 @@ input.addEventListener('keydown', (e) => {
   }
 });
 
+// Sökläge: medan tangentbordet är uppe visas bara sökfältet och förslagen, och kortet
+// anpassas till ytan ovanför tangentbordet (visualViewport) så att inget hamnar bakom det.
+function fitToKeyboard() {
+  const vv = window.visualViewport;
+  const root = document.documentElement.style;
+  root.setProperty('--vvh', `${vv ? vv.height : window.innerHeight}px`);
+  root.setProperty('--vvtop', `${vv ? vv.offsetTop : 0}px`);
+}
+function setSearching(on) {
+  document.body.classList.toggle('searching', on);
+  fitToKeyboard();
+  if (!on) setDetent(getDetent(), { silent: true });
+}
+window.visualViewport?.addEventListener('resize', fitToKeyboard);
+window.visualViewport?.addEventListener('scroll', fitToKeyboard);
+
 async function runSuggest(q) {
   sugCtrl?.abort();
   sugCtrl = new AbortController();
   const mine = sugCtrl;
+  // Visa något direkt – annars ser det ut som att inget händer medan Photon svarar
+  if (sugBox.hidden || !sugItems.length || sugItems.every((h) => h.searchAll || h.kind === '🕘')) showSuggestions(localMatches(q, true), q);
+  let hits = [];
   try {
-    const hits = await suggest(q, mine.signal);
-    if (mine !== sugCtrl || input.value.trim() !== q) return; // gammalt svar
-    showSuggestions(hits, q);
+    hits = await suggest(q, mine.signal);
   } catch (err) {
-    if (err.name !== 'AbortError') console.warn('Förslag misslyckades', err);
+    if (err.name === 'AbortError' && mine !== sugCtrl) return; // ersatt av en nyare sökning
+    console.warn('Förslag misslyckades', err);
   }
+  if (mine !== sugCtrl || input.value.trim() !== q) return; // gammalt svar
+  showSuggestions(hits.length ? [...hits, searchRow(q)] : localMatches(q), q);
+}
+
+// Tidigare sökningar som matchar + en rad som gör en bredare sökning
+function localMatches(q, loading = false) {
+  const lq = q.toLowerCase();
+  const recent = store.get('recent', [])
+    .filter((r) => r.label.toLowerCase().includes(lq))
+    .slice(0, 3)
+    .map((r) => ({ ...r, title: r.label.split(',')[0], sub: r.label.split(',').slice(1).join(',').trim(), kind: '🕘' }));
+  return [...recent, searchRow(q, loading)];
+}
+function searchRow(q, loading = false) {
+  return { searchAll: true, title: `Sök efter "${q}"`, sub: loading ? 'Hämtar förslag…' : 'Adresser, platser och företag', kind: '🔍' };
 }
 
 function showSuggestions(hits, q = '') {
@@ -189,6 +225,7 @@ function highlight(text, q) {
 function pick(i) {
   const h = sugItems[i];
   if (!h) return;
+  if (h.searchAll) return broadSearch(input.value.trim());
   hideSuggestions();
   input.blur();
   chooseDest(h);
@@ -200,13 +237,19 @@ function showRecentAsSuggestions() {
   else hideSuggestions();
 }
 
-$('searchForm').addEventListener('submit', async (e) => {
+$('searchForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const q = input.value.trim();
   if (!q) return;
   if (!sugBox.hidden && sugItems.length && sugActive >= 0) return pick(sugActive);
-  // Inga förslag ännu – gör en bredare sökning
+  broadSearch(q);
+});
+
+// Bredare sökning (Nominatim) – när man trycker Sök eller "Sök efter …"
+async function broadSearch(q) {
+  if (!q) return;
   clearTimeout(sugTimer);
+  sugCtrl?.abort();
   input.blur();
   hideSuggestions();
   status('Söker adress…', { spin: true });
@@ -215,12 +258,13 @@ $('searchForm').addEventListener('submit', async (e) => {
     if (!hits.length) return status('Hittade ingen adress. Prova att lägga till stad, t.ex. "…, Göteborg".', { err: true });
     if (hits.length === 1) return chooseDest(hits[0]);
     status('');
+    setDetent('full');
     showSuggestions(hits.map((h) => ({ ...h, title: h.label, sub: h.full, kind: '📍' })));
   } catch (err) {
     console.error(err);
     status('Adressökningen svarar inte just nu. Försök igen om en stund.', { err: true });
   }
-});
+}
 
 // ---------- Parkera här (min position) ----------
 $('hereBtn').addEventListener('click', () => {

@@ -80,6 +80,18 @@ a { color: var(--go); }
 }
 .panel[data-detent="peek"] .panel-body { overflow: hidden; }
 
+/* Sökläge (mobil): bara sökfält + förslag, kortet slutar ovanför tangentbordet */
+@media (max-width: 819px) {
+  body.searching .panel {
+    top: calc(var(--vvtop, 0px) + env(safe-area-inset-top) + 8px); bottom: auto;
+    height: calc(var(--vvh, 100dvh) - env(safe-area-inset-top) - 8px);
+    transform: none; transition: none; border-radius: 22px;
+  }
+  body.searching .panel-body > :not(#searchForm):not(#suggestions) { display: none !important; }
+  body.searching .panel-body { padding-bottom: 12px; }
+  body.searching .fabs, body.searching .maplibregl-ctrl-bottom-right { opacity: 0; pointer-events: none; }
+}
+
 /* Dator/surfplatta: kortet blir en sidopanel till vänster */
 @media (min-width: 820px) {
   .panel {

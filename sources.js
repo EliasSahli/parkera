@@ -91,7 +91,8 @@ export async function suggest(query, signal) {
       q, limit: '8', lang: 'default',
       lat: GBG_CENTER.lat, lon: GBG_CENTER.lon, location_bias_scale: '0.3', zoom: '12',
     });
-  const data = await fetchJson(url, { signal }, 6000);
+  // Photon svarar ofta på 2–6 s – för kort gräns gjorde att förslagen aldrig hann visas
+  const data = await fetchJson(url, { signal }, 12000);
   const seen = new Set();
   const out = [];
   for (const f of data.features || []) {
