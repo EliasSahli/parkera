@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-08T13:17:50.201Z",
+ "checked": "2026-12-09T15:00:46.008Z",
  "sources": {
   "Göteborgs Stad": {
    "status": "ok",
    "count": 3734,
-   "prev": 3735,
-   "generated": "2026-12-08T13:15:29.892Z"
+   "prev": 3734,
+   "generated": "2026-12-09T14:55:07.833Z"
   },
   "OpenStreetMap": {
    "status": "ok",
@@ -15,9 +15,9 @@
   },
   "NOBIL (laddplatser)": {
    "status": "ok",
-   "count": 939,
+   "count": 938,
    "prev": 939,
-   "generated": "2026-12-08T13:16:36.032Z"
+   "generated": "2026-12-09T14:57:35.902Z"
   },
   "Apcoa": {
    "status": "ok",
