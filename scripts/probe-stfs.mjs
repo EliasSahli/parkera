@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 const HOST = 'https://rdt.transportstyrelsen.se';
 const UA = 'Parkera/1.0 (+https://eliassahli.github.io/parkera; elias.parkera@gmail.com)';
-const START = ['/rdt/defaultstfs.aspx', '/rdt/', '/'];
+const START = ['/rdt/defaultstfs.aspx', '/rdt/AF06_Search.aspx?UseStfs=1'];
 const MAX_FOLLOW = 8;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -44,12 +44,27 @@ async function get(url) {
     const text = await res.text();
     return { url, finalUrl: res.url, status: res.status, type: res.headers.get('content-type'), bytes: text.length, text };
   } catch (e) {
-    return { url, error: e.message };
+    // "fetch failed" säger inget – spara orsaken (DNS, TLS-certifikat, timeout …)
+    const c = e.cause || {};
+    return { url, error: [e.message, c.code, c.message].filter(Boolean).join(' | ') };
+  }
+}
+
+import { execFileSync } from 'node:child_process';
+
+// Jämförelse med curl (systemets certifikat) för att se om felet är Node-specifikt
+function curlCheck(url) {
+  try {
+    const o = execFileSync('curl', ['-sS', '-o', '/dev/null', '-m', '25', '-A', UA, '-w', '%{http_code} %{ssl_verify_result} %{remote_ip} %{url_effective}', url], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return o.trim();
+  } catch (e) {
+    return `fel: ${(e.stderr || e.message || '').toString().trim().slice(0, 300)}`;
   }
 }
 
 async function main() {
-  const out = { checked: new Date().toISOString(), host: HOST, robots: null, pages: [] };
+  const out = { checked: new Date().toISOString(), host: HOST, robots: null, curl: {}, pages: [] };
+  for (const u of [`${HOST}/robots.txt`, `${HOST}/rdt/defaultstfs.aspx`, 'https://www.stfs.se/', 'http://www.stfs.se/']) out.curl[u] = curlCheck(u);
   const r = await get(`${HOST}/robots.txt`);
   out.robots = { status: r.status ?? null, error: r.error ?? null, text: r.status === 200 ? r.text.slice(0, 4000) : null };
   const robots = r.status === 200 ? r.text : '';
@@ -79,6 +94,7 @@ async function main() {
   }
   await mkdir('data/probe', { recursive: true });
   await writeFile('data/probe/stfs.json', JSON.stringify(out, null, 1) + '\n');
+  console.log(out.curl);
   console.log(`STFS-sond: robots ${out.robots.status}, ${out.pages.length} sidor`);
   for (const p of out.pages) console.log(p.path, p.status ?? p.skipped ?? p.error, p.title || '');
 }

@@ -115,3 +115,11 @@ test('fromOsm: park_ride blir pendelparkering', () => {
   assert.equal(q.kind, 'Parkering');
   assert.equal(q.commuter, null);
 });
+
+test('fromOsm: pendelparkering känns igen på namnet', () => {
+  const p = fromOsm({ type: 'node', id: 3, lat: 57.7, lon: 12, tags: { amenity: 'parking', name: 'Pendlarparkering Lindome' } });
+  assert.equal(p.kind, 'Pendelparkering');
+  assert.equal(p.name, 'Pendlarparkering Lindome');
+  const q = fromOsm({ type: 'node', id: 4, lat: 57.7, lon: 12, tags: { amenity: 'parking', name: 'Pendelparkering', park_ride: 'no' } });
+  assert.equal(q.kind, 'Parkering');
+});

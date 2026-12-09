@@ -52,7 +52,8 @@ export function fromOsm(el) {
     lane: 'Gatuparkering',
   }[t.parking] || 'Parkering';
   // Pendelparkering (park_ride=yes/bus/train/tram …) – visas som egen sort
-  const parkRide = !!t.park_ride && t.park_ride !== 'no';
+  // eller namnet säger det (många är bara namngivna "Pendelparkering X" i OSM)
+  const parkRide = t.park_ride ? t.park_ride !== 'no' : /pendel|pendlar|infartsparkering|park\s*(&|and|n)\s*ride/i.test(t.name || '');
   const shownKind = parkRide ? 'Pendelparkering' : kind;
 
   return {
