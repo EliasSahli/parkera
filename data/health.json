@@ -1,11 +1,11 @@
 {
- "checked": "2026-12-09T21:20:41.544Z",
+ "checked": "2026-12-09T21:25:53.987Z",
  "sources": {
   "Göteborgs Stad": {
    "status": "ok",
    "count": 3734,
    "prev": 3734,
-   "generated": "2026-12-09T21:16:34.556Z"
+   "generated": "2026-12-09T21:21:45.472Z"
   },
   "OpenStreetMap": {
    "status": "ok",
@@ -17,7 +17,7 @@
    "status": "ok",
    "count": 938,
    "prev": 938,
-   "generated": "2026-12-09T21:18:11.254Z"
+   "generated": "2026-12-09T21:24:13.532Z"
   },
   "Apcoa": {
    "status": "ok",
