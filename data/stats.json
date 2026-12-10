@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-10T16:58:01.324Z",
- "places": 13782,
- "withRules": 5080,
- "spaces": 351712,
- "spacesKnown": 121812,
+ "generated": "2026-12-10T19:23:44.424Z",
+ "places": 13696,
+ "withRules": 5065,
+ "spaces": 329703,
+ "spacesKnown": 102907,
  "bySource": {
   "gbg": 3734,
-  "osm": 9824,
+  "osm": 9738,
   "apcoa": 144,
   "aimo": 75,
   "curated": 5
