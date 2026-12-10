@@ -20,6 +20,12 @@ export function walkMinutes(meters) {
   return Math.max(1, Math.round((meters * 1.3) / 83));
 }
 
+// "120 m · 2 min gång", eller "Vid målet" när platsen ligger alldeles intill
+export function walkText(m) {
+  if (m < 30) return 'Vid målet';
+  return `${formatDistance(m)} · ${walkMinutes(m)} min gång`;
+}
+
 export function formatDistance(m) {
   if (m < 1000) return `${Math.round(m / 10) * 10} m`;
   return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
