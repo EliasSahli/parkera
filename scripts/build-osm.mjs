@@ -9,7 +9,7 @@ import { compact, writeSnapshot } from './build-gbg-snapshot.mjs';
 
 const DIR = new URL('../data/osm/', import.meta.url);
 export const BBOX = { south: 57.35, west: 11.6, north: 58.0, east: 12.6 }; // Kungsbacka–Kungälv, Öckerö–Alingsås
-const MIRRORS = [
+export const MIRRORS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',

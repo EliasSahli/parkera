@@ -10,20 +10,30 @@ import { centroid } from '../geometry.js';
 const SRC = new URL('../data/curated-source.json', import.meta.url);
 const OUT = new URL('../data/curated.json', import.meta.url);
 const UA = 'parkera-bot (https://github.com/EliasSahli/parkera)';
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+import { MIRRORS } from './build-osm.mjs';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function overpassByName(entry, fetchImpl) {
   const re = entry.osmName.replace(/"/g, '');
   const q = `[out:json][timeout:60];area["name"="${entry.municipality}"]["admin_level"="7"]->.a;` +
     `nwr["amenity"="parking"]["name"~"${re}",i](area.a);out geom;`;
-  const res = await fetchImpl(OVERPASS, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA },
-    body: 'data=' + encodeURIComponent(q),
-  });
-  if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
-  const els = (await res.json()).elements || [];
+  // Samma speglar som nattens OSM-hämtning – den första är ofta överbelastad
+  let els = null; let lastErr;
+  for (const url of MIRRORS) {
+    try {
+      const res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA, Accept: 'application/json' },
+        body: 'data=' + encodeURIComponent(q),
+      });
+      if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+      let data;
+      try { data = await res.json(); } catch { throw new Error('Overpass gav inget JSON (överbelastad)'); }
+      els = data.elements || [];
+      break;
+    } catch (e) { lastErr = e; await sleep(2000); }
+  }
+  if (!els) throw lastErr;
   // Störst först: flest punkter i formen ≈ största ytan
   const parsed = els.map((el) => ({ el, p: fromOsm({ ...el, tags: { ...el.tags, access: 'yes' } }) })).filter((x) => x.p);
   parsed.sort((a, b) => (b.el.geometry?.length || 0) - (a.el.geometry?.length || 0));
