@@ -115,6 +115,9 @@ export function appleStyle(style, dark = false) {
     .map((l) => {
       const paint = colorFor(l.id, l.type, c);
       let out2 = paint ? { ...l, paint: { ...(l.paint || {}), ...paint } } : l;
+      // Liberty ritar t.ex. våtmark med ett bildmönster (fill-pattern), och mönstret vinner
+      // över fill-color. Färgar vi om ett lager ska det bli en enfärgad yta, så mönstret tas bort.
+      if (paint && out2.paint['fill-pattern'] !== undefined) delete out2.paint['fill-pattern'];
       // Liberty visar platta hus bara upp till zoom 14 och 3D-hus därefter.
       // 3D-lagret är dolt (Apple-looken är platt), så de platta husen måste gälla på alla zoomnivåer.
       if (l.id === 'building' && out2.maxzoom != null) {

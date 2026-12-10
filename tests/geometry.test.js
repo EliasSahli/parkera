@@ -81,6 +81,7 @@ test('Apple-stil: lager färgas och onödiga lager tas bort', () => {
       { id: 'natural_earth', type: 'raster' },
       { id: 'park', type: 'fill', paint: { 'fill-color': '#0f0' } },
       { id: 'water', type: 'fill', paint: { 'fill-color': '#00f' } },
+      { id: 'landcover_wetland', type: 'fill', paint: { 'fill-pattern': 'wetland_bg_11', 'fill-opacity': 0.5 } },
       { id: 'road_minor', type: 'line', paint: { 'line-color': '#f00', 'line-width': 2 } },
       { id: 'road_trunk_primary_casing', type: 'line', paint: { 'line-color': '#f00' } },
       { id: 'building', type: 'fill', minzoom: 13, maxzoom: 14, paint: { 'fill-color': '#999' } },
@@ -102,7 +103,10 @@ test('Apple-stil: lager färgas och onödiga lager tas bort', () => {
   assert.equal(get(dark, 'label_city').paint['text-color'], PALETTE.dark.textMajor);
   assert.equal(get(light, 'building').maxzoom, undefined, 'husen ska synas även inzoomat (3D-lagret är dolt)');
   assert.equal(get(light, 'building').minzoom, 13);
-  assert.equal(style.layers.length, 9, 'originalet ändras inte');
+  assert.equal(get(dark, 'landcover_wetland').paint['fill-pattern'], undefined, 'våtmarksmönstret tas bort');
+  assert.equal(get(dark, 'landcover_wetland').paint['fill-color'], PALETTE.dark.wood);
+  assert.equal(style.layers.length, 10, 'originalet ändras inte');
+  assert.equal(style.layers.find((l) => l.id === 'landcover_wetland').paint['fill-pattern'], 'wetland_bg_11', 'originalet ändras inte');
   assert.equal(style.layers.find((l) => l.id === 'building').maxzoom, 14, 'originalet ändras inte');
 });
 
