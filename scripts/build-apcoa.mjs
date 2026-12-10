@@ -216,7 +216,36 @@ export async function buildApcoa({ fetchImpl = fetch, pause = 1200, cities = CIT
       await sleep(pause);
     }
   }
-  return { generated: new Date().toISOString(), source: 'apcoa.se', count: items.length, items, debug };
+  const fixed = await fixStackedPositions(items, { fetchImpl, pause });
+  return { generated: new Date().toISOString(), source: 'apcoa.se', count: fixed.length, items: fixed, debug };
+}
+
+// Apcoas sidor ger ibland samma koordinat för många anläggningar (t.ex. 12 i Kungsbacka på
+// Guldgubbegatan 1). Ligger tre eller fler på exakt samma punkt slås adressen upp i stället;
+// hittas den inte tas anläggningen bort hellre än att "Kör" leder fel.
+export async function fixStackedPositions(items, { fetchImpl = fetch, pause = 1100, minStack = 3 } = {}) {
+  const key = (p) => `${p.lat},${p.lon}`;
+  const count = new Map();
+  for (const p of items) count.set(key(p), (count.get(key(p)) || 0) + 1);
+  const out = [];
+  for (const p of items) {
+    if (count.get(key(p)) < minStack) { out.push(p); continue; }
+    const address = (p.extra || '').split(' · ')[0];
+    let pos = null;
+    if (/\d{3} ?\d{2}/.test(address)) {
+      try {
+        const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: address, format: 'jsonv2', limit: '1', countrycodes: 'se' });
+        const res = await fetchImpl(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+        const hit = res.ok ? (await res.json())[0] : null;
+        if (hit) pos = { lat: Number(hit.lat), lon: Number(hit.lon) };
+      } catch { /* hoppa över */ }
+      await sleep(pause);
+    }
+    if (pos && pos.lat > REGION.south && pos.lat < REGION.north && pos.lon > REGION.west && pos.lon < REGION.east) {
+      out.push({ ...p, lat: Math.round(pos.lat * 1e5) / 1e5, lon: Math.round(pos.lon * 1e5) / 1e5, geocoded: true });
+    }
+  }
+  return out;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

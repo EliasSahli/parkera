@@ -38,12 +38,12 @@ export async function geocode(query) {
       });
     const data = await fetchJson(url, { headers: { Accept: 'application/json' } });
     if (data.length) {
-      return data.map((d) => ({
+      return preferNear(data.map((d) => ({
         label: shortLabel(d),
         full: d.display_name,
         lat: parseFloat(d.lat),
         lon: parseFloat(d.lon),
-      }));
+      })));
     }
   } catch (e) {
     console.warn('Nominatim misslyckades, provar Photon', e);
@@ -53,7 +53,7 @@ export async function geocode(query) {
     'https://photon.komoot.io/api/?' +
     new URLSearchParams({ q, limit: '5', lang: 'default', lat: GBG_CENTER.lat, lon: GBG_CENTER.lon });
   const data = await fetchJson(url);
-  return (data.features || [])
+  return preferNear((data.features || [])
     .filter((f) => (f.properties.countrycode || '').toUpperCase() === 'SE')
     .map((f) => {
       const p = f.properties;
@@ -64,7 +64,7 @@ export async function geocode(query) {
         lat: f.geometry.coordinates[1],
         lon: f.geometry.coordinates[0],
       };
-    });
+    }));
 }
 
 // Position -> kort adress ("Vasagatan 12") för "Parkera här"
@@ -81,11 +81,36 @@ export async function reverseGeocode(lat, lon) {
 // ---------- Sökförslag medan man skriver (Photon – byggt för autocomplete) ----------
 const suggestCache = new Map();
 
+// Förslag långt från Göteborg (t.ex. "Kungsgärdet, Uppsala" för "Kungsgaraget") visas bara
+// om inget närmare finns – appen täcker Göteborgsregionen.
+const REGION_KM = 80;
+export function preferNear(list) {
+  const near = list.filter((s) => haversine(GBG_CENTER.lat, GBG_CENTER.lon, s.lat, s.lon) <= REGION_KM * 1000);
+  return near.length ? near : list;
+}
+
+// Appens egna anläggningar (Apcoa, Aimo, handplockade) går att söka på namn, t.ex. "Kungsgaraget"
+export async function placeSuggestions(query, max = 3) {
+  const q = query.trim().toLowerCase();
+  if (q.length < 3) return [];
+  const items = (await Promise.all(['curated.json', 'apcoa.json', 'aimo.json'].map(staticItems))).flat();
+  const seen = new Set();
+  return items
+    .filter((p) => Number.isFinite(p.lat) && (p.name || '').toLowerCase().includes(q))
+    .filter((p) => !seen.has(p.name) && seen.add(p.name))
+    .slice(0, max)
+    .map((p) => {
+      const place = (p.extra || '').split(' · ')[0].replace(/^.*\d{3} ?\d{2}\s*/, '') || p.municipality || '';
+      return { label: [p.name, place].filter(Boolean).join(', '), title: p.name, sub: [p.operator, place].filter(Boolean).join(' · '), full: p.name, kind: '🅿', lat: p.lat, lon: p.lon };
+    });
+}
+
 export async function suggest(query, signal) {
   const q = query.trim();
   if (q.length < 2) return [];
   const key = q.toLowerCase();
   if (suggestCache.has(key)) return suggestCache.get(key);
+  const own = await placeSuggestions(q).catch(() => []);
   const url =
     'https://photon.komoot.io/api/?' +
     new URLSearchParams({
@@ -93,7 +118,8 @@ export async function suggest(query, signal) {
       lat: GBG_CENTER.lat, lon: GBG_CENTER.lon, location_bias_scale: '0.3', zoom: '12',
     });
   // Photon svarar ofta på 2–6 s – för kort gräns gjorde att förslagen aldrig hann visas
-  const data = await fetchJson(url, { signal }, 12000);
+  let data;
+  try { data = await fetchJson(url, { signal }, 12000); } catch (e) { if (own.length) return own; throw e; }
   const seen = new Set();
   const out = [];
   for (const f of data.features || []) {
@@ -117,10 +143,11 @@ export async function suggest(query, signal) {
       lat: f.geometry.coordinates[1],
       lon: f.geometry.coordinates[0],
     });
-    if (out.length >= 6) break;
+    if (out.length >= 8) break;
   }
-  suggestCache.set(key, out);
-  return out;
+  const res = [...own, ...preferNear(out)].slice(0, 6);
+  suggestCache.set(key, res);
+  return res;
 }
 
 function kindOf(p) {

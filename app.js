@@ -33,7 +33,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -411,6 +411,7 @@ function base() {
 
 function render() {
   const { dest, all } = state;
+  dropPastArrival();
   evaluateAll();
   $('results').hidden = false;
   $('destLabel').textContent = destHeading();
@@ -639,7 +640,26 @@ document.querySelectorAll('#arriveBar button').forEach((b) =>
 );
 const isTouch = matchMedia('(pointer: coarse)').matches;
 if (!isTouch) document.documentElement.classList.add('no-touch');
+// En vald ankomsttid som har passerat (appen låg öppen i bakgrunden) gäller inte längre:
+// tillbaka till "Nu" i stället för att räkna på en tid som varit.
+function dropPastArrival() {
+  if (state.arriveAt && state.arriveAt.getTime() < Date.now() - 60000) {
+    state.arriveAt = null;
+    state.arriveIn = 0;
+    paintArrive();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.arriveAt && state.arriveAt.getTime() < Date.now() - 60000) {
+    dropPastArrival();
+    if (state.dest) render();
+  }
+});
+
 function prefillPicker() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  $('arrivePick').min = now.toISOString().slice(0, 16); // inga tider som redan varit
   const d = arrival();
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   $('arrivePick').value = d.toISOString().slice(0, 16);
@@ -649,6 +669,7 @@ $('arrivePick').addEventListener('change', (e) => {
   const v = e.target.value;
   if (!v) return;
   state.arriveAt = new Date(v);
+  if (state.arriveAt.getTime() < Date.now() - 60000) { state.arriveAt = null; state.arriveIn = 0; } // passerad tid = nu
   paintArrive();
   if (state.dest) render();
 });

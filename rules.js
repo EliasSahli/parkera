@@ -214,14 +214,14 @@ function sentences(text) {
 // ---------- Pris ----------
 // "34 kr/tim 8-22 alla dagar. Övrig tid: 2 kr/tim", "5 kr/30 min alla dagar 00-24", "Maxpris 42 kr/dygn"
 // -> { rules: [{rate (kr/h), days, from, to}], otherRate, dayCap } eller null om okänt
-const RATE_RE = /(\d+(?:[.,]\d+)?)\s*(?:kr|:-|sek)\s*\/\s*(?:per\s*)?(?:påbörjad\s*)?(\d+(?:[.,]\d+)?)?\s*(tim(?:me|mar)?|h|min(?:ut(?:er)?)?)\b/i;
+const RATE_RE = /(\d+(?:[.,]\d+)?)\s*(?:kr|:-|sek)\s*\/\s*(?:per\s*)?(?:påbörjad\s*)?(\d+(?:[.,]\d+)?)?\s*(tim(?:me|mar)?|hours?|h|min(?:ut(?:er|es?)?)?)\b/i;
 export function parsePrice(text) {
   if (!text) return null;
   const rules = [];
   let otherRate = null;
   let dayCap = null;
   for (const s of sentences(text)) {
-    const cap = /(\d+)\s*(?:kr|:-)\s*\/\s*dygn/i.exec(s);
+    const cap = /(\d+)\s*(?:kr|:-|sek)\s*\/\s*(?:dygn|dag|day)\b/i.exec(s);
     if (cap) dayCap = Number(cap[1]);
     const rateM = RATE_RE.exec(s);
     if (!rateM) continue;
@@ -290,7 +290,7 @@ export function parseBans(text) {
 }
 
 // "P-tillstånd erfordras helgfri Mån-Fre 07-17", "Förhyrda platser 07-17"
-const PERMIT_RE = /p-tillstånd erfordras|tillstånd (?:krävs|erfordras)|förhyrda platser|endast (?:för )?(?:boende|tillståndshavare|abonnenter|förhyrda)|reserverad(?:e)? platser/i;
+const PERMIT_RE = /ej publik|tjänsteparkeringstillstånd|endast dig med|p-tillstånd erfordras|tillstånd (?:krävs|erfordras)|förhyrda platser|endast (?:för )?(?:boende|tillståndshavare|abonnenter|förhyrda)|reserverad(?:e)? platser/i;
 export function parsePermits(text) {
   return sentences(text).filter((s) => PERMIT_RE.test(s)).map((s) => makeRule(s));
 }

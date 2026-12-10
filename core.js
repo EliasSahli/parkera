@@ -210,15 +210,18 @@ export function prepare(parkings, dest) {
     .sort((a, b) => a.distance - b.distance);
   const out = [];
   for (const p of withDist) {
-    const dup = out.find((q) => {
-      const d = haversine(p.lat, p.lon, q.lat, q.lon);
-      // p-hus/garage är stora: samma anläggning kan ha olika mittpunkt i olika källor
-      if (isGarage(p) && isGarage(q) && p.source !== q.source) return d < 90;
-      return q.fee === p.fee && d < 25;
-    });
+    // Först en plats nästan på samma punkt, sedan samma garage i en annan källa.
+    // P-hus/garage är stora: samma anläggning kan ha olika mittpunkt i olika källor, men bara
+    // om namnen liknar varandra (annars slogs t.ex. Kungsgaraget ihop med Ekelundsgatan).
+    // Ett garage och en gatuparkering är aldrig samma plats (Kungsgaragets infart ligger 5 m från
+    // gatuparkeringen på Ekelundsgatan).
+    const dup = out.find((q) => q.fee === p.fee && !garageVsStreet(p, q) && haversine(p.lat, p.lon, q.lat, q.lon) < 25)
+      || out.find((q) => isGarage(p) && isGarage(q) && p.source !== q.source && sameName(p, q)
+        && haversine(p.lat, p.lon, q.lat, q.lon) < 90);
     if (dup) {
-      // föredra kommunal data (har pris/tidsgräns), men behåll formen om bara OSM har den
-      if (p.source === 'gbg' && dup.source !== 'gbg') {
+      // föredra källan med mest uppgifter (kommunen, sedan operatörerna, sist OSM),
+      // men behåll formen om bara den andra har den
+      if (RANK[p.source] > RANK[dup.source]) {
         out[out.indexOf(dup)] = hasShape(p.geom) || !hasShape(dup.geom) ? p : { ...p, geom: dup.geom };
       } else if (!hasShape(dup.geom) && hasShape(p.geom)) {
         out[out.indexOf(dup)] = { ...dup, geom: p.geom };
@@ -227,9 +230,32 @@ export function prepare(parkings, dest) {
     }
     out.push(p);
   }
-  // Uppskattningar sist, så att riktiga former från andra källor vinner vid sammanslagning
-  return out.map(addEstimates);
+  // Uppskattningar sist, så att riktiga former från andra källor vinner vid sammanslagning.
+  // Sortera igen: en ersatt dubblett kan ligga lite längre bort än den den ersatte.
+  return out.map(addEstimates).sort((a, b) => a.distance - b.distance);
 }
+
+// Har två namn ett gemensamt ord? "P-hus Burgården" och "Burgården" ja, "Kungsgaraget" och
+// "Ekelundsgatan" nej. Korta ord och allmänna ord som "p-hus" räknas inte. Saknar en av dem
+// ett riktigt namn avgör avståndet.
+const NAME_NOISE = /^(p-hus|phus|parkering|parkeringshus|garage|garaget|uteparkering|besök|pendelparkering|centrum|torg)$/;
+function nameWords(p) {
+  return (p.name || '').toLowerCase().split(/[^a-zåäöéü0-9-]+/).filter((w) => w.length >= 4 && !NAME_NOISE.test(w));
+}
+export function sameName(a, b) {
+  const wa = nameWords(a);
+  const wb = nameWords(b);
+  if (!wa.length || !wb.length) return true; // namnlöst (t.ex. OSM "Parkeringshus"): avgör på avstånd
+  return wb.some((w) => wa.includes(w));
+}
+
+const RANK = { osm: 0, curated: 1, apcoa: 1, aimo: 1, gbg: 2 };
+const isOperator = (p) => ['apcoa', 'aimo'].includes(p.source);
+const isStreet = (p) => ['toll', 'time'].includes(p.gbgKind) || /^Gatuparkering|^Avgiftsparkering/.test(p.kind || '');
+// Gatuparkering sköts av kommunen: den är aldrig samma plats som ett garage eller en operatörs anläggning
+// (Kommunens "anläggningar" är ofta markparkeringar – bara riktiga P-hus/garage räknas här.)
+const isRealGarage = (p) => /p-hus|garage|parkeringshus/i.test(p.name || '') || (p.source !== 'gbg' && /Parkeringshus|Garage/.test(p.kind || ''));
+const garageVsStreet = (a, b) => ((isRealGarage(a) || isOperator(a)) && isStreet(b)) || (isStreet(a) && (isRealGarage(b) || isOperator(b)));
 
 function isGarage(p) {
   return p.gbgKind === 'private' || /Parkeringshus|Garage/.test(p.kind || '');
@@ -241,11 +267,15 @@ const isFull = (p) => p.freeSpaces != null && p.freeSpaces <= 0;
 // Plats som passar vald parkeringstid (eller saknar bedömning)
 export const fits = (p) => !isFull(p) && p.eval?.ok !== false;
 
+// Gratis för vald tid: gratisplatser, och avgiftsplatser som kostar 0 kr just då
+// (avgift bara på sommaren, eller gratis kvällstid). Utan bedömning räknas bara fee.
+export const isFreeNow = (p) => p.fee === 'free' || (p.eval?.ok === true && p.eval.cost === 0);
+
 // Tre förslag. Kort 2 blir aldrig samma plats som kort 3:
 // är närmaste plats gratis visas närmaste avgiftsparkering i kort 2 istället.
 export function pickOptions(list) {
   const usable = list.filter((p) => fits(p) && p.access === 'public');
-  const nearestFree = usable.find((p) => p.fee === 'free') || null;
+  const nearestFree = usable.find(isFreeNow) || null;
 
   let nearest = usable[0] || null;
   if (nearest && nearest.fee === 'unknown') {
@@ -254,7 +284,7 @@ export function pickOptions(list) {
   }
   let nearestTitle = 'Närmaste parkering';
   if (nearest && nearestFree && nearest.id === nearestFree.id) {
-    nearest = usable.find((p) => p.fee === 'paid') || usable.find((p) => p.id !== nearestFree.id) || null;
+    nearest = usable.find((p) => p.fee === 'paid' && p.id !== nearestFree.id) || usable.find((p) => p.id !== nearestFree.id) || null;
     nearestTitle = nearest?.fee === 'paid' ? 'Närmaste avgiftsparkering' : 'Annan parkering';
   }
   return { nearest, nearestFree, nearestTitle };
@@ -264,8 +294,8 @@ export function applyFilters(list, { maxDistance = Infinity, fee = 'all', hideCu
   return list.filter((p) => {
     if (onlyFits && !fits(p)) return false;
     if (p.distance > maxDistance) return false;
-    if (fee === 'free' && p.fee !== 'free') return false;
-    if (fee === 'paid' && p.fee !== 'paid') return false;
+    if (fee === 'free' && !isFreeNow(p)) return false;
+    if (fee === 'paid' && (p.fee !== 'paid' || isFreeNow(p))) return false;
     if (hideCustomers && p.access === 'customers') return false;
     return true;
   });

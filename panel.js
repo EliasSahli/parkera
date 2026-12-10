@@ -20,10 +20,12 @@ function heights() {
 }
 
 // Hur mycket av kartan kortet täcker (px från skärmens nederkant) – kartan centrerar ovanför
+// Räknas från läget kortet är på väg till – mitt i animationen täckte det nästan hela skärmen,
+// så målet hamnade vid överkanten. Högst 60 % så att kartan alltid har plats att visa något.
 export function coveredBottom() {
   if (!panel || wide()) return 0;
-  const r = panel.getBoundingClientRect();
-  return Math.max(0, window.innerHeight - r.top);
+  const visible = panel.getBoundingClientRect().height - heights()[detent];
+  return Math.round(Math.min(Math.max(0, visible), window.innerHeight * 0.6));
 }
 export function coveredLeft() {
   if (!panel || !wide()) return 0;
