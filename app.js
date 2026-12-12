@@ -4,6 +4,10 @@ import {
   PAY_APPS, payAppUrl, opensDirectly, shareUrl, reportUrl,
 } from './core.js';
 import { evaluate, fmtDuration, parseMaxStay } from './rules.js';
+import {
+  newEntry, addEntry, findRecent, markPaid, updateEntry, removeEntry, needsPayment, inRange, totalsByClient, toCsv, toIcs,
+  tripStep, unpaidReminder, addFavorite, removeFavorite, renameFavorite, findFavorite, matchFavorites, fmtDate, fmtTime,
+} from './logbook.js';
 import { initMap, updateMap, openPopupFor } from './map.js';
 import { attachChargers, chargingText } from './nobil.js';
 import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './panel.js';
@@ -33,7 +37,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.5.8';
+const APP_VERSION = '1.6.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -47,6 +51,7 @@ const settings = {
   navApp: store.get('navApp', isApple ? 'apple' : 'google'),
   payApp: store.get('payApp2', 'parkster'), // ny nyckel: tidigare sparat val pekade på App Store
   radius: store.get('radius', 1500),
+  payReminder: store.get('payReminder', true),
   appId: '',
 };
 
@@ -178,17 +183,21 @@ async function runSuggest(q) {
     console.warn('Förslag misslyckades', err);
   }
   if (mine !== sugCtrl || input.value.trim() !== q) return; // gammalt svar
-  showSuggestions(hits.length ? [...hits, searchRow(q)] : localMatches(q), q);
+  showSuggestions(hits.length ? [...favRows(q), ...hits, searchRow(q)] : localMatches(q), q);
 }
 
 // Tidigare sökningar som matchar + en rad som gör en bredare sökning
+function favRows(q) {
+  return matchFavorites(store.get('favs', []), q).slice(0, 4)
+    .map((f) => ({ label: f.label, full: f.full, lat: f.lat, lon: f.lon, title: f.name, sub: f.name === f.label.split(',')[0] ? f.label.split(',').slice(1).join(',').trim() : f.label, kind: '★' }));
+}
 function localMatches(q, loading = false) {
   const lq = q.toLowerCase();
   const recent = store.get('recent', [])
     .filter((r) => r.label.toLowerCase().includes(lq))
     .slice(0, 3)
     .map((r) => ({ ...r, title: r.label.split(',')[0], sub: r.label.split(',').slice(1).join(',').trim(), kind: '🕘' }));
-  return [...recent, searchRow(q, loading)];
+  return [...favRows(q), ...recent, searchRow(q, loading)];
 }
 function searchRow(q, loading = false) {
   return { searchAll: true, title: `Sök efter "${q}"`, sub: loading ? 'Hämtar förslag…' : 'Adresser, platser och företag', kind: '🔍' };
@@ -233,8 +242,11 @@ function pick(i) {
 }
 function hideSuggestions() { sugBox.hidden = true; }
 function showRecentAsSuggestions() {
-  const recent = store.get('recent', []).map((r) => ({ ...r, title: r.label.split(',')[0], sub: r.label.split(',').slice(1).join(',').trim(), kind: '🕘' }));
-  if (recent.length) showSuggestions(recent);
+  const favs = favRows('');
+  const recent = store.get('recent', [])
+    .filter((r) => !favs.some((f) => Math.abs(f.lat - r.lat) < 1e-5 && Math.abs(f.lon - r.lon) < 1e-5))
+    .map((r) => ({ ...r, title: r.label.split(',')[0], sub: r.label.split(',').slice(1).join(',').trim(), kind: '🕘' }));
+  if (favs.length || recent.length) showSuggestions([...favs, ...recent].slice(0, 8));
   else hideSuggestions();
 }
 
@@ -304,6 +316,7 @@ async function chooseDest(dest) {
   state.all = [];
   input.value = dest.label;
   if (!dest.isHere) saveRecent(dest);
+  paintFav();
   status(dest.isHere ? 'Letar parkeringar runt dig…' : 'Letar parkeringar runt ' + dest.label + '…', { spin: true });
 
   const radius = Number(settings.radius) || 1500;
@@ -485,7 +498,7 @@ function optionCard(cls, icon, title, name, meta, target) {
   return div;
 }
 function actions(p, label, small = false) {
-  const go = goLink(p, label, small);
+  const go = goLink(p, label, small, p);
   if (!(p.fee === 'paid' && (p.payCode || p.easypark || p.source === 'apcoa' || p.source === 'aimo') && p.eval?.ok !== false)) return go;
   const box = document.createElement('div');
   box.className = 'actions';
@@ -510,14 +523,14 @@ function emptyCard(cls, icon, title, msg) {
   div.innerHTML = `<div class="ico">${icon}</div><div><div class="t">${escapeHtml(title)}</div><div class="m">${escapeHtml(msg)}</div></div><span></span>`;
   return div;
 }
-function goLink(target, label, small = false) {
+function goLink(target, label, small = false, place = null) {
   const a = document.createElement('a');
   a.className = 'go' + (small ? ' small' : '');
   a.href = navUrl(settings.navApp, target.lat, target.lon, label);
   a.target = '_blank';
   a.rel = 'noopener';
   a.textContent = 'Kör';
-  a.addEventListener('click', () => track('go'));
+  a.addEventListener('click', () => { track('go'); if (place) recordGo(place); });
   return a;
 }
 
@@ -612,7 +625,7 @@ function renderMap(nearest, nearestFree) {
       + `${p.capacity ? `<br>${p.capacity} platser` : p.capacityEst ? `<br>ca ${p.capacityEst} platser (uppskattat från ytan)` : ''}${p.freeSpaces != null ? ` · ${p.freeSpaces} lediga` : ''}${p.charging ? `<br>${escapeHtml(chargingText(p.charging))}` : ''}`
       + `${p.geomEst ? '<br><small>Streckad yta = ungefärligt läge och storlek</small>' : ''}`
       + `<br>${formatDistance(p.distance)} från målet`
-      + `<br><a href="${navUrl(settings.navApp, p.lat, p.lon, p.name)}" target="_blank" rel="noopener">Kör hit</a>`
+      + `<br><a href="${navUrl(settings.navApp, p.lat, p.lon, p.name)}" target="_blank" rel="noopener" data-go-id="${escapeHtml(p.id)}">Kör hit</a>`
       + ` · <a class="report" href="${escapeHtml(reportLink(p))}" target="_blank" rel="noopener">Rapportera fel</a>`,
   });
 }
@@ -735,12 +748,19 @@ function setPayLink(a, key) {
   // Universal Links öppnar appen bäst i samma flik; appbutiken i ny flik
   if (opensDirectly(key, isIos)) { a.removeAttribute('target'); a.removeAttribute('rel'); }
   else { a.target = '_blank'; a.rel = 'noopener'; }
-  a.onclick = () => { copyCode(); };
+  a.onclick = () => { copyCode(); if (payTarget) recordPaid(payTarget); };
 }
 async function copyCode() {
   try { await navigator.clipboard.writeText(payTarget?.payCode || ''); return true; } catch { return false; }
 }
 function closePay() { $('paySheet').hidden = true; $('sheetBg').hidden = true; }
+$('calBtn').addEventListener('click', () => {
+  const p = payTarget;
+  if (!p) return;
+  downloadFile(`parkering-${fmtDate(arrival())}.ics`, 'text/calendar;charset=utf-8',
+    toIcs({ name: p.name, start: arrival(), durMin: state.dur, payCode: p.payCode, lat: p.lat, lon: p.lon }));
+  track('calendar');
+});
 $('closePay').addEventListener('click', closePay);
 $('copyCode').addEventListener('click', async () => {
   $('copyCode').textContent = (await copyCode()) ? 'Kopierad ✓' : 'Markera koden';
@@ -815,6 +835,7 @@ function openSettings(open) {
   $('sheetBg').hidden = !open;
 }
 $('navApp').value = settings.navApp;
+$('payReminderOpt').checked = settings.payReminder;
 $('payApp').value = settings.payApp;
 const paintHowto = () => { $('shortcutHowto').hidden = $('payApp').value !== 'pgbgShortcut' || !isIos; };
 $('payApp').addEventListener('change', () => { paintHowto(); $('shortcutHowto').open = $('payApp').value === 'pgbgShortcut'; });
@@ -844,7 +865,7 @@ if (new URLSearchParams(location.search).has('here')) {
   history.replaceState(null, '', location.pathname);
   setTimeout(() => $('hereBtn').click(), 300);
 }
-$('sheetBg').addEventListener('click', () => ($('paySheet').hidden ? closeSettings() : closePay()));
+$('sheetBg').addEventListener('click', () => (!$('logSheet').hidden ? openLog(false) : $('paySheet').hidden ? closeSettings() : closePay()));
 $('closeSettings').addEventListener('click', () => closeSettings());
 
 function setGbgState([msg, cls]) {
@@ -860,12 +881,279 @@ function closeSettings() {
   settings.navApp = $('navApp').value;
   settings.payApp = $('payApp').value;
   settings.radius = Number($('radius').value);
+  settings.payReminder = $('payReminderOpt').checked;
+  if (!settings.payReminder) stopTrip();
   Object.entries(settings).forEach(([k, v]) => store.set(k === 'payApp' ? 'payApp2' : k, v));
   openSettings(false);
   if (!state.dest) return;
   if (prevRadius !== settings.radius) chooseDest(state.dest);
   else render(); // uppdatera Kör-länkar för ny kartapp
 }
+
+// ---------- Parkeringslogg, kundadresser och betalningspåminnelse (sparas i telefonen) ----------
+const getLog = () => store.get('log', []);
+const setLog = (log) => store.set('log', log);
+// Kund/jobb: sparat namn för målet om det är en kundadress
+function currentClient() {
+  const d = state.dest;
+  if (!d || d.isHere) return '';
+  return findFavorite(store.get('favs', []), d.lat, d.lon)?.name || '';
+}
+function recordGo(p) {
+  const entry = newEntry(p, { start: arrival(), durMin: state.dur, client: currentClient(), dest: state.dest?.isHere ? '' : state.dest?.label || '' });
+  setLog(addEntry(getLog(), entry));
+  if (settings.payReminder && needsPayment(entry)) startTrip(entry);
+}
+function recordPaid(p) {
+  const log = getLog();
+  const hit = findRecent(log, p.id);
+  if (hit) setLog(markPaid(log, hit.id));
+  else setLog(addEntry(log, { ...newEntry(p, { start: arrival(), durMin: state.dur, client: currentClient(), dest: state.dest?.label || '' }), paid: true, paidAt: new Date().toISOString() }));
+  const trip = store.get('trip', null);
+  if (trip && trip.placeId === p.id) stopTrip();
+  hidePayReminder();
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[data-go-id]');
+  if (!a) return;
+  const p = state.all.find((x) => x.id === a.dataset.goId);
+  if (p) recordGo(p);
+});
+
+// Glömt betala: medan Parkera lever följs positionen. Framme vid betalplatsen och sedan iväg utan
+// att ha tryckt Betala → notis/vibration/banner. (Bakgrundsnotiser när appen är stängd kräver en
+// riktig app – se roadmap.)
+let tripWatch = null;
+function startTrip(entry) {
+  store.set('trip', { ...entry, state: 'driving' });
+  try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch { /* äldre webbläsare */ }
+  watchTrip();
+}
+function stopTrip() {
+  store.set('trip', null);
+  if (tripWatch != null) { navigator.geolocation?.clearWatch(tripWatch); tripWatch = null; }
+}
+function watchTrip() {
+  if (tripWatch != null || !navigator.geolocation || !store.get('trip', null)) return;
+  tripWatch = navigator.geolocation.watchPosition((pos) => {
+    const trip = store.get('trip', null);
+    if (!trip) return stopTrip();
+    const paid = getLog().find((e) => e.id === trip.id)?.paid;
+    const next = tripStep({ ...trip, paid }, { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy: pos.coords.accuracy });
+    if (next.state === 'done') return stopTrip();
+    store.set('trip', next);
+    if (next.state === 'remind') { stopTrip(); remindToPay(next, true); }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+}
+function remindToPay(entry, notify) {
+  if (notify) {
+    try { navigator.vibrate?.([200, 100, 200]); } catch { /* ingen vibration */ }
+    const body = `Du lämnade ${entry.name} utan att trycka på Betala. Har du startat parkeringen?`;
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        navigator.serviceWorker?.ready
+          .then((reg) => reg.showNotification('Glöm inte att betala', { body, tag: 'parkera-pay', icon: 'icons/icon-192.png' }))
+          .catch(() => new Notification('Glöm inte att betala', { body }));
+      }
+    } catch { /* bannern räcker */ }
+  }
+  showPayReminder(entry);
+}
+function showPayReminder(entry) {
+  const box = $('payReminder');
+  box.innerHTML = `<div><b>Har du betalat?</b><br>Du körde till ${escapeHtml(entry.name)} ${escapeHtml(fmtTime(entry.at))}.</div>
+    <div class="row"><button type="button" class="pay" data-act="pay">Betala</button><button type="button" class="ghost" data-act="paid">Ja, betalat</button><button type="button" class="ghost" data-act="no">Parkerade inte</button></div>`;
+  box.hidden = false;
+  box.onclick = (e) => {
+    const act = e.target.closest('button')?.dataset.act;
+    if (!act) return;
+    if (act === 'pay') {
+      const p = state.all.find((x) => x.id === entry.placeId)
+        || { id: entry.placeId, name: entry.name, lat: entry.lat, lon: entry.lon, fee: entry.fee, payCode: entry.payCode, source: entry.placeId.split('-')[0], eval: { ok: true, cost: entry.cost } };
+      openPay(p);
+    } else if (act === 'paid') {
+      setLog(markPaid(getLog(), entry.id));
+      hidePayReminder();
+    } else {
+      setLog(updateEntry(getLog(), entry.id, { reminded: true }));
+      hidePayReminder();
+    }
+  };
+}
+function hidePayReminder() { $('payReminder').hidden = true; }
+function checkUnpaid() {
+  const e = unpaidReminder(getLog());
+  if (e) showPayReminder(e);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  watchTrip();
+  checkUnpaid();
+});
+
+// Stjärnan vid målet: spara/ta bort kundadress
+function paintFav() {
+  const d = state.dest;
+  const btn = $('favBtn');
+  btn.hidden = !d || d.isHere;
+  if (!d || d.isHere) return;
+  const on = Boolean(findFavorite(store.get('favs', []), d.lat, d.lon));
+  btn.textContent = on ? '★' : '☆';
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on ? 'Ta bort från kundadresser' : 'Spara som kundadress');
+}
+$('favBtn').addEventListener('click', () => {
+  const d = state.dest;
+  if (!d || d.isHere) return;
+  const favs = store.get('favs', []);
+  const on = findFavorite(favs, d.lat, d.lon);
+  store.set('favs', on ? removeFavorite(favs, d.lat, d.lon) : addFavorite(favs, d));
+  paintFav();
+  if (!on) toast('Sparad som kundadress – byt namn under Logg → Kundadresser');
+});
+function toast(text) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+// Loggbladet
+let logTab = 'trips';
+function periodRange(v, now = new Date()) {
+  if (v === 'all') return [null, null];
+  const y = now.getFullYear(); const m = now.getMonth();
+  return v === 'last' ? [new Date(y, m - 1, 1), new Date(y, m, 1)] : [new Date(y, m, 1), new Date(y, m + 1, 1)];
+}
+function shownLog() { return inRange(getLog(), ...periodRange($('logPeriod').value)); }
+function openLog(open = true) {
+  $('logSheet').hidden = !open;
+  $('sheetBg').hidden = !open;
+  if (open) renderLog();
+}
+function renderLog() {
+  document.querySelectorAll('.log-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === logTab));
+  $('logTrips').hidden = logTab !== 'trips';
+  $('logFavs').hidden = logTab !== 'favs';
+  // Parkeringar
+  const log = shownLog();
+  const ul = $('logList');
+  ul.innerHTML = '';
+  $('logEmpty').hidden = log.length > 0;
+  let day = '';
+  for (const e of log) {
+    const d = fmtDate(e.start);
+    if (d !== day) {
+      day = d;
+      const h = document.createElement('li');
+      h.className = 'log-day';
+      h.textContent = new Date(e.start).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+      ul.appendChild(h);
+    }
+    const end = new Date(new Date(e.start).getTime() + e.durMin * 60000);
+    const li = document.createElement('li');
+    li.className = 'log-row';
+    li.dataset.id = e.id;
+    const costTxt = e.cost == null ? 'pris okänt' : e.cost === 0 ? 'gratis' : `${e.approx ? 'ca ' : ''}${e.cost} kr`;
+    const payTxt = needsPayment(e) ? (e.paid ? '<span class="tag ok">Betald</span>' : '<button type="button" class="tag warn" data-act="paid" title="Markera som betald">Ej betald</button>') : '';
+    li.innerHTML = `<div class="log-main"><b>${escapeHtml(e.name)}</b>
+        <small>${fmtTime(e.start)}–${fmtTime(end)} · ${escapeHtml(costTxt)}${e.payCode ? ` · zon ${escapeHtml(e.payCode)}` : ''}</small>
+        <input type="text" class="client" placeholder="Kund eller jobb" value="${escapeHtml(e.client)}" maxlength="80" aria-label="Kund eller jobb"></div>
+      <div class="log-side">${payTxt}<button type="button" class="close-x small" data-act="del" aria-label="Ta bort raden">✕</button></div>`;
+    ul.appendChild(li);
+  }
+  const totals = totalsByClient(log);
+  const sum = log.reduce((a, e) => a + (e.cost || 0), 0);
+  $('logSum').textContent = log.length ? `${log.length} ${log.length === 1 ? 'parkering' : 'parkeringar'} · ca ${sum} kr${totals.length > 1 ? ` · ${totals.length} kunder/jobb` : ''}` : '';
+  // Kundadresser
+  const favs = store.get('favs', []);
+  const fl = $('favList');
+  fl.innerHTML = '';
+  $('favEmpty').hidden = favs.length > 0;
+  for (const f of favs) {
+    const li = document.createElement('li');
+    li.className = 'log-row';
+    li.dataset.lat = f.lat;
+    li.dataset.lon = f.lon;
+    li.innerHTML = `<div class="log-main"><input type="text" class="fav-name" value="${escapeHtml(f.name)}" maxlength="60" aria-label="Namn på kundadressen">
+        <small>${escapeHtml(f.label)}</small></div>
+      <div class="log-side"><button type="button" class="ghost small" data-act="go">Sök</button><button type="button" class="close-x small" data-act="delfav" aria-label="Ta bort kundadressen">✕</button></div>`;
+    fl.appendChild(li);
+  }
+}
+$('logBtn').addEventListener('click', () => openLog(true));
+$('closeLog').addEventListener('click', () => openLog(false));
+$('logPeriod').addEventListener('change', renderLog);
+document.querySelectorAll('.log-tabs button').forEach((b) => b.addEventListener('click', () => { logTab = b.dataset.tab; renderLog(); }));
+$('logList').addEventListener('click', (e) => {
+  const act = e.target.closest('button')?.dataset.act;
+  const id = e.target.closest('li')?.dataset.id;
+  if (!act || !id) return;
+  if (act === 'del') setLog(removeEntry(getLog(), id));
+  if (act === 'paid') setLog(markPaid(getLog(), id));
+  renderLog();
+});
+$('logList').addEventListener('change', (e) => {
+  if (!e.target.classList.contains('client')) return;
+  setLog(updateEntry(getLog(), e.target.closest('li').dataset.id, { client: e.target.value.trim() }));
+  renderLog();
+});
+$('favList').addEventListener('change', (e) => {
+  if (!e.target.classList.contains('fav-name')) return;
+  const li = e.target.closest('li');
+  store.set('favs', renameFavorite(store.get('favs', []), Number(li.dataset.lat), Number(li.dataset.lon), e.target.value.trim()));
+});
+$('favList').addEventListener('click', (e) => {
+  const act = e.target.closest('button')?.dataset.act;
+  const li = e.target.closest('li');
+  if (!act || !li) return;
+  const f = findFavorite(store.get('favs', []), Number(li.dataset.lat), Number(li.dataset.lon));
+  if (!f) return;
+  if (act === 'delfav') { store.set('favs', removeFavorite(store.get('favs', []), f.lat, f.lon)); renderLog(); }
+  if (act === 'go') { openLog(false); chooseDest({ label: f.label, full: f.full, lat: f.lat, lon: f.lon }); }
+});
+function downloadFile(name, type, text) {
+  const blob = new Blob([text], { type });
+  const file = typeof File === 'function' ? new File([blob], name, { type }) : null;
+  // iPhone: dela-menyn (spara i Filer, mejla, öppna i Numbers). Annars en vanlig nedladdning.
+  if (file && navigator.canShare?.({ files: [file] }) && isIos) {
+    navigator.share({ files: [file], title: name }).catch(() => {});
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+$('logCsv').addEventListener('click', () => {
+  const log = shownLog();
+  if (!log.length) return toast('Inga parkeringar i perioden');
+  downloadFile(`parkeringar-${fmtDate(new Date())}.csv`, 'text/csv;charset=utf-8', toCsv(log));
+  track('export');
+});
+$('logPrint').addEventListener('click', () => {
+  const log = shownLog();
+  if (!log.length) return toast('Inga parkeringar i perioden');
+  const totals = totalsByClient(log);
+  const company = store.get('licenseOk', null)?.company || '';
+  $('printArea').innerHTML = `<h1>Parkeringar ${escapeHtml($('logPeriod').selectedOptions[0].textContent.toLowerCase())}</h1>
+    <p>${escapeHtml(company)}${company ? ' · ' : ''}Utskrivet ${fmtDate(new Date())} från Parkera. Kostnader är uppskattningar – kvitton finns i betalappen.</p>
+    <table><thead><tr><th>Datum</th><th>Tid</th><th>Kund/jobb</th><th>Parkering</th><th>Kostnad</th><th>Betald</th></tr></thead><tbody>
+    ${log.map((e) => `<tr><td>${fmtDate(e.start)}</td><td>${fmtTime(e.start)}–${fmtTime(new Date(new Date(e.start).getTime() + e.durMin * 60000))}</td><td>${escapeHtml(e.client)}</td><td>${escapeHtml(e.name)}</td><td>${e.cost == null ? '–' : `${e.approx ? 'ca ' : ''}${e.cost} kr`}</td><td>${needsPayment(e) ? (e.paid ? 'ja' : 'nej') : ''}</td></tr>`).join('')}
+    </tbody></table>
+    <h2>Per kund/jobb</h2><table><tbody>${totals.map((t) => `<tr><td>${escapeHtml(t.client)}</td><td>${t.count} st</td><td>${t.cost} kr${t.unknown ? ` + ${t.unknown} med okänt pris` : ''}</td></tr>`).join('')}</tbody></table>`;
+  track('print');
+  window.print();
+});
+
+// Vid start: fortsätt följa en pågående resa, visa obetald parkering
+watchTrip();
+checkUnpaid();
 
 // ---------- PWA ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

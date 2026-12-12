@@ -27,6 +27,9 @@
     <button class="fab" id="bizBtn" type="button" aria-label="Företaget: kunder och loggbok" title="Företaget" hidden>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2Zm0 3h6V6H9v1Zm-5 4v7h16v-7h-6v1h-4v-1H4Z"/></svg>
     </button>
+    <button class="fab" id="logBtn" type="button" aria-label="Parkeringslogg och kundadresser" title="Logg">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1.5V8h4.5L14 3.5ZM7 11v2h10v-2H7Zm0 4v2h10v-2H7Zm0-8v2h5V7H7Z"/></svg>
+    </button>
     <button class="fab" id="hereBtn" type="button" aria-label="Parkera här – använd min position" title="Parkera här">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.4 2.6a.9.9 0 0 0-.97-.2L3.03 9.3a.9.9 0 0 0 .08 1.7l7.2 2.2 2.2 7.2a.9.9 0 0 0 1.7.08l6.9-17.4a.9.9 0 0 0-.2-.97Z"/></svg>
     </button>
@@ -70,10 +73,11 @@
     <p id="status" class="status" role="status" hidden></p>
 
     <section id="results" hidden>
-      <div class="dest-row"><h2 class="dest" id="destLabel"></h2><button type="button" class="close-x" id="clearDest" aria-label="Rensa sökningen">✕</button></div>
+      <div class="dest-row"><h2 class="dest" id="destLabel"></h2><button type="button" class="fav-btn" id="favBtn" aria-label="Spara som kundadress" aria-pressed="false">☆</button><button type="button" class="close-x" id="clearDest" aria-label="Rensa sökningen">✕</button></div>
       <p class="coverage" id="coverage" hidden>
         <b>Begränsad data här.</b> Utanför Göteborg finns ingen öppen kommunal parkeringsdata. Platserna kommer från OpenStreetMap och en egen lista över större anläggningar, så priser och regler kan saknas. Kontrollera alltid skyltarna.
       </p>
+      <div class="pay-reminder" id="payReminder" hidden role="alert"></div>
       <div class="options" id="options"></div>
 
 
@@ -200,6 +204,7 @@
       </ol>
       <p class="hint">Betala-knappen kopierar zonkoden och startar genvägen, som öppnar appen. Första gången frågar iPhone om tillåtelse – välj Tillåt alltid.</p>
     </details>
+    <label class="toggle"><input type="checkbox" id="payReminderOpt"> Påminn mig om att betala<small>När du kört till en betalparkering och går därifrån utan att ha tryckt Betala. Fungerar medan Parkera är öppen i bakgrunden.</small></label>
     <label>Sökradie runt målet
       <select id="radius">
         <option value="1000">1 km</option>
@@ -247,10 +252,41 @@
       <button type="button" class="ghost" id="copyCode">Kopiera</button>
     </div>
     <a class="go wide" id="payOpen" href="#">Öppna Parkster</a>
+    <button class="ghost wide" id="calBtn" type="button">⏰ Påminn i kalendern när tiden går ut</button>
     <p class="hint" id="payHow">Zonkoden kopieras när du trycker. Klistra in den i appens sökfält. Kontrollera alltid zonkoden på skylten.</p>
     <p class="hint other" id="payOthers"></p>
     <button class="primary wide" id="closePay" type="button">Stäng</button>
   </section>
+
+  <section class="sheet log" id="logSheet" hidden aria-label="Parkeringslogg och kundadresser">
+    <div class="log-head"><h2>Logg</h2><button type="button" class="close-x" id="closeLog" aria-label="Stäng">✕</button></div>
+    <div class="seg log-tabs" role="tablist">
+      <button type="button" role="tab" data-tab="trips" class="on">Parkeringar</button>
+      <button type="button" role="tab" data-tab="favs">Kundadresser</button>
+    </div>
+    <div id="logTrips">
+      <div class="log-filter">
+        <select id="logPeriod" aria-label="Period">
+          <option value="month">Denna månad</option>
+          <option value="last">Förra månaden</option>
+          <option value="all">Allt</option>
+        </select>
+        <span class="hint" id="logSum"></span>
+      </div>
+      <ul class="log-list" id="logList"></ul>
+      <p class="hint" id="logEmpty" hidden>Här hamnar parkeringarna när du trycker <b>Kör</b> eller <b>Betala</b>. Skriv kund eller jobb på raden, så kan du sedan exportera underlaget till fakturan eller reseräkningen.</p>
+      <div class="log-actions">
+        <button type="button" class="primary" id="logCsv">Excel-fil</button>
+        <button type="button" class="ghost" id="logPrint">PDF / skriv ut</button>
+      </div>
+      <p class="hint">Loggen sparas bara i den här telefonen. Priset är Parkeras uppskattning – kvittot finns i betalappen.</p>
+    </div>
+    <div id="logFavs" hidden>
+      <ul class="log-list" id="favList"></ul>
+      <p class="hint" id="favEmpty" hidden>Sök en kunds adress och tryck <b>☆</b> bredvid målet för att spara den. Sparade adresser visas först när du trycker i sökfältet.</p>
+    </div>
+  </section>
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
 
   <script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
   <script type="module" src="app.js"></script>

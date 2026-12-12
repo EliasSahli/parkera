@@ -436,3 +436,49 @@ a.ghost { color: var(--go); background: var(--fill); font: 600 15px var(--font);
   .dur > span { width: 62px; font-size: 12px; white-space: normal; line-height: 1.15; }
   .chips button { padding-left: 7px; padding-right: 7px; }
 }
+
+/* ---------- Kundadresser, betalningspåminnelse och parkeringslogg ---------- */
+.fav-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--fill); color: #ff9f0a; font-size: 19px; line-height: 1; cursor: pointer; }
+.fav-btn[aria-pressed="true"] { background: rgba(255, 159, 10, .18); }
+.dest-row .dest { flex: 1; min-width: 0; }
+.pay-reminder { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 159, 10, .16); border: 1px solid rgba(255, 159, 10, .45); display: grid; gap: 10px; font-size: 15px; }
+.pay-reminder .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pay-reminder button { font: 600 14px var(--font); padding: 8px 12px; border-radius: 10px; border: 0; cursor: pointer; background: var(--fill); color: var(--ink); }
+.pay-reminder button.pay { background: var(--go); color: #fff; }
+.tag.ok { background: var(--free-bg); color: var(--free); }
+.tag.warn { background: rgba(255, 159, 10, .18); color: #c77700; border: 0; cursor: pointer; font-family: var(--font); }
+@media (prefers-color-scheme: dark) { .tag.warn { color: #ffb340; } }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3000; background: rgba(28, 28, 30, .92); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; text-align: center; }
+
+.sheet.log { top: calc(8px + env(safe-area-inset-top)); max-height: none; align-content: start; }
+.log-head { display: flex; align-items: center; justify-content: space-between; }
+.log-tabs { display: flex; background: var(--fill); border-radius: 9px; padding: 2px; }
+.log-tabs button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 600 14px var(--font); padding: 8px; border-radius: 7px; cursor: pointer; }
+.log-tabs button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.log-filter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.log-filter select { font: 15px var(--font); padding: 8px 10px; border: 0; border-radius: 9px; background: var(--fill); color: var(--ink); }
+.log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.log-day { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+.log-day::first-letter { text-transform: uppercase; }
+.log-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
+.log-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.log-main b { overflow-wrap: anywhere; }
+.log-main small { color: var(--muted); }
+.log-main input { font: 15px var(--font); padding: 7px 9px; border: 0; border-radius: 8px; background: var(--card); color: var(--ink); width: 100%; box-sizing: border-box; }
+.log-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.close-x.small { width: 26px; height: 26px; font-size: 12px; }
+button.ghost.small { padding: 5px 10px; font-size: 13px; }
+.log-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.log-actions button { flex: 1; }
+.print-area { display: none; }
+@media print {
+  body > *:not(.print-area) { display: none !important; }
+  .print-area { display: block !important; color: #000; background: #fff; font: 11pt -apple-system, Helvetica, Arial, sans-serif; }
+  .print-area h1 { font-size: 16pt; margin: 0 0 4px; }
+  .print-area h2 { font-size: 12pt; margin: 16px 0 4px; }
+  .print-area table { width: 100%; border-collapse: collapse; }
+  .print-area th, .print-area td { text-align: left; border-bottom: 1px solid #ccc; padding: 4px 6px; vertical-align: top; }
+}
+.sheet .toggle { flex-wrap: wrap; }
+.sheet .toggle small { flex-basis: 100%; padding-left: 30px; font-weight: 400; color: var(--muted); font-size: 13px; }
+.log-actions button { height: 44px; }
