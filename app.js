@@ -1,6 +1,6 @@
 // app.js – UI och flöde
 import {
-  prepare, pickOptions, applyFilters, navUrl, feeLabel, formatDistance, walkMinutes, fits,
+  prepare, pickOptions, applyFilters, navUrl, feeLabel, formatDistance, walkMinutes, walkText, fits,
   PAY_APPS, payAppUrl, opensDirectly, shareUrl, reportUrl,
 } from './core.js';
 import { evaluate, fmtDuration } from './rules.js';
@@ -420,14 +420,15 @@ function render() {
   const wait = state.loading ? 'Söker…' : null;
   const opts = $('options');
   opts.innerHTML = '';
+  // Parkeringarna först – det är dem man söker. "Kör direkt till målet" som en smal rad sist.
   opts.append(
-    ...(dest.isHere ? [] : [optionCard('dest-opt', '➜', 'Till målet', dest.label, 'Kör direkt till adressen', dest)]),
     nearest
       ? optionCard('near', 'P', nearestTitle, nearest.name, metaLine(nearest), nearest)
       : emptyCard('near', 'P', 'Närmaste parkering', wait || `Ingen parkering för ${fmtDuration(state.dur)} hittad i närheten`),
     nearestFree
       ? optionCard('free', '0', 'Närmaste gratis', nearestFree.name, metaLine(nearestFree), nearestFree)
       : emptyCard('free', '0', 'Närmaste gratis', wait || `Ingen gratisparkering för ${fmtDuration(state.dur)} inom ${formatDistance(Number(settings.radius))}`),
+    ...(dest.isHere ? [] : [destRow(dest)]),
   );
 
   opts.append(coverageNote());
@@ -461,7 +462,7 @@ function missingReportUrl(dest) {
 }
 
 function metaLine(p) {
-  const bits = [`${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång`, costText(p)];
+  const bits = [walkText(p.distance), costText(p)];
   if (p.freeSpaces != null) bits.push(`${p.freeSpaces} lediga`);
   if (p.access === 'customers') bits.push('endast kunder');
   return bits.join(' · ');
@@ -492,6 +493,13 @@ function actions(p, label, small = false) {
   pay.addEventListener('click', () => openPay(p));
   box.append(go, pay);
   return box;
+}
+function destRow(dest) {
+  const div = document.createElement('div');
+  div.className = 'opt dest-opt compact';
+  div.innerHTML = `<div style="min-width:0"><div class="t">Kör direkt till målet</div><div class="n">${escapeHtml(dest.label)}</div></div>`;
+  div.appendChild(goLink(dest, dest.label, true));
+  return div;
 }
 function emptyCard(cls, icon, title, msg) {
   const div = document.createElement('div');
@@ -558,7 +566,7 @@ function renderList() {
     li.innerHTML = `<div>
         <div class="n">${escapeHtml(p.name)}</div>
         <div class="m">${tags}</div>
-        <div class="m">${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång${cap}${p.operator && p.operator !== p.name ? ' · ' + escapeHtml(p.operator) : ''}</div>${notes}
+        <div class="m">${walkText(p.distance)}${cap}${p.operator && p.operator !== p.name ? ' · ' + escapeHtml(p.operator) : ''}</div>${notes}
       </div>`;
     li.appendChild(actions(p, p.name, true));
     // Tryck på platsen (inte på knappar/länkar) -> visa den på kartan
