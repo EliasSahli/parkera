@@ -1,0 +1,34 @@
+# Kör testerna och ett kort slumptest vid varje push och pull request.
+# Går de sönder på main skapas ett ärende (sidan är då redan publicerad – rätta direkt).
+name: Tester
+
+on:
+  push:
+    paths-ignore: ['data/**']
+  pull_request: {}
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tester
+        run: npm test
+      - name: Slumptest (300 sökningar)
+        run: npm run fuzz
+      - name: Ärende om main gick sönder
+        if: failure() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BODY="Testerna gick sönder efter ${{ github.sha }} (${{ github.event.head_commit.message }}). Se ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          OPEN=$(gh issue list --state open --search "Testlarm in:title" --json number --jq '.[0].number')
+          if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body "$BODY"; else gh issue create --title "Testlarm: testerna gick sönder på main" --body "$BODY"; fi

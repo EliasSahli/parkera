@@ -26,6 +26,8 @@ on:
       - 'scripts/probe-stfs.mjs'
       - 'merge.js'
       - 'scripts/build-stats.mjs'
+      - 'scripts/fuzz.mjs'
+      - 'rules.js'
 
 permissions:
   contents: write
@@ -111,11 +113,35 @@ jobs:
           OPEN=$(gh issue list --state open --search "Datalarm in:title" --json number --jq '.[0].number')
           if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
 
+      # Testerna och ett slumptest med 300 sökningar körs mot den nya datan innan den sparas.
+      # Går något sönder behålls gårdagens data och ett ärende skapas.
+      - name: Tester och slumptest
+        id: tests
+        continue-on-error: true
+        run: |
+          npm test > test-output.txt 2>&1 || { tail -40 test-output.txt; echo "failed=tester" >> "$GITHUB_OUTPUT"; exit 1; }
+          npm run fuzz 2> fuzz-output.txt || { cat fuzz-output.txt; echo "failed=slumptest" >> "$GITHUB_OUTPUT"; exit 1; }
+          cat fuzz-output.txt
+
+      - name: Behåll gårdagens data om testerna gick sönder
+        if: steps.tests.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WHAT: ${{ steps.tests.outputs.failed }}
+        run: |
+          git checkout -- data/ && git clean -fdq data/
+          OUT=$(tail -c 3000 fuzz-output.txt 2>/dev/null; tail -c 3000 test-output.txt 2>/dev/null)
+          TITLE="Testlarm: nattens data eller kod klarar inte testerna"
+          BODY=$(printf "Nattjobbet %s: %s misslyckades. Ny data sparades INTE, appen kör vidare på gårdagens.\n\n\`\`\`\n%s\n\`\`\`\n\nKör \`npm test\` och \`npm run fuzz\` lokalt för att se felet." "$(date -u +%Y-%m-%d)" "$WHAT" "$OUT")
+          OPEN=$(gh issue list --state open --search "Testlarm in:title" --json number --jq '.[0].number')
+          if [ -n "$OPEN" ]; then gh issue comment "$OPEN" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
+
       - name: Spara om datan ändrats
         id: commit
         run: |
           git config user.name "parkera-bot"
           git config user.email "parkera-bot@users.noreply.github.com"
+          rm -f test-output.txt fuzz-output.txt
           git add -A data/ 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
