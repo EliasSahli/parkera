@@ -155,3 +155,20 @@ test('Sökförslag: kranskommunernas centrum (Photon gav Mölndalsvägen för "M
   assert.deepEqual(townSuggestions('Kungsbackagatan'), []);
   assert.deepEqual(townSuggestions('Möl'), [], 'för kort');
 });
+
+test('Per påbörjad timme/halvtimme (Nordstan, Kongahälla)', async () => {
+  const { startedUnit } = await import('../rules.js');
+  assert.equal(startedUnit('30 kr per påbörjad timme'), 60);
+  assert.equal(startedUnit('15 kr per påbörjad halvtimme'), 30);
+  assert.equal(startedUnit('Debiteras per påbörjad 15 min'), 15);
+  assert.equal(startedUnit('34 kr/tim alla dagar 08-22'), null, 'gatuparkering i app: per minut');
+  const ns = { id: 'n', fee: 'paid', price: '30 kr per påbörjad timme alla dagar 06-18. Avgiftsfritt alla dagar 18-20. 30 kr/tim alla dagar 20-22. 5 kr/tim alla dagar 22-06. Maxpris 199 kr/dygn.' };
+  assert.equal(evaluate(ns, new Date('2026-12-14T17:54'), 120).cost, 30, 'påbörjad timme 17:54–18:54');
+  assert.equal(evaluate(ns, new Date('2026-12-14T10:00'), 61).cost, 60, 'två påbörjade timmar');
+  assert.equal(evaluate(ns, new Date('2026-12-14T08:00'), 600).cost, 199, 'dygnstak');
+  const kh = { id: 'k', fee: 'paid', price: 'Första 3 tim gratis. Därefter 15 kr per påbörjad halvtimme. Maxpris 150 kr/dygn.' };
+  assert.equal(evaluate(kh, new Date('2026-12-14T10:00'), 190).cost, 15);
+  assert.equal(evaluate(kh, new Date('2026-12-14T10:00'), 240).cost, 30);
+  // vanlig per-minut-taxa påverkas inte
+  assert.equal(evaluate({ id: 'g', fee: 'paid', price: '30 kr/tim alla dagar 08-22.' }, new Date('2026-12-14T10:00'), 61).cost, 31);
+});

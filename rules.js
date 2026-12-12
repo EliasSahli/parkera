@@ -223,18 +223,32 @@ export function parsePrice(text) {
   for (const s of sentences(text)) {
     const cap = /(\d+)\s*(?:kr|:-|sek)\s*\/\s*(?:dygn|dag|day)\b/i.exec(s);
     if (cap) dayCap = Number(cap[1]);
-    const rateM = RATE_RE.exec(s);
+    // "30 kr per påbörjad timme", "15 kr per halvtimme" → samma form som "30 kr/tim"
+    const sn = s.replace(/(kr|sek|:-)\s+per\s+(?:påbörjad(?:e)?\s+)?(halvtimme|timme|kvart)/gi,
+      (m, k, u) => `${k}/${/^halv/i.test(u) ? '30 min' : /^kvart/i.test(u) ? '15 min' : 'tim'}`);
+    const rateM = RATE_RE.exec(sn);
     if (!rateM) continue;
     const n = Number(rateM[1].replace(',', '.'));
     const per = Number((rateM[2] || '1').replace(',', '.'));
     const unitMin = /^min/i.test(rateM[3]) ? 1 : 60;
     const rate = (n * 60) / (per * unitMin); // kr per timme
     if (/övrig/i.test(s)) { otherRate = rate; continue; }
-    rules.push(makeRule(s.replace(rateM[0], ' '), { rate }));
+    rules.push(makeRule(sn.replace(rateM[0], ' '), { rate }));
   }
   if (!rules.length && otherRate == null && dayCap == null) return null;
   if (!rules.length && otherRate == null) return { rules: [], otherRate: null, dayCap, capOnly: true };
-  return { rules, otherRate, dayCap };
+  return { rules, otherRate, dayCap, startedUnit: startedUnit(text) };
+}
+
+// "per påbörjad timme", "per påbörjad halvtimme", "påbörjad 30 min" → minuter per debiterad period.
+// Gatuparkering som betalas i app debiteras per minut och skriver inte så här.
+export function startedUnit(text) {
+  const m = /påbörjad(?:e)?\s+(timme|tim|h\b|halvtimme|kvart|(\d+)\s*min)/i.exec(String(text || ''));
+  if (!m) return null;
+  if (/^halv/i.test(m[1])) return 30;
+  if (/^kvart/i.test(m[1])) return 15;
+  if (m[2]) return Number(m[2]);
+  return 60;
 }
 
 // Avgiftssäsong: "Avgift 1/6-30/9", "Avgiftsplikten gäller under tiden 1:a april - 30 september"
@@ -266,6 +280,31 @@ export function costFor(price, start, durMin, { feeSeason = null, freeFirst = 0 
     t.setMinutes(t.getMinutes() + 1);
   }
   cost += price.dayCap != null ? Math.min(block, price.dayCap) : block;
+  if (price.startedUnit) return startedCost(price, start, durMin, { feeSeason, freeFirst });
+  return Math.round(cost);
+}
+
+// Debitering per påbörjad period: perioderna räknas från starttiden (efter ev. gratisminuter) och
+// varje påbörjad period kostar det högsta priset som gäller under den – hellre för högt än för lågt.
+function startedCost(price, start, durMin, { feeSeason, freeFirst }) {
+  const U = price.startedUnit;
+  const t0 = new Date(start.getTime());
+  t0.setSeconds(0, 0);
+  let cost = 0;
+  let day = 0;
+  let dayStart = 0;
+  for (let u = freeFirst; u < durMin; u += U) {
+    if (u - dayStart >= 1440) { cost += price.dayCap != null ? Math.min(day, price.dayCap) : day; day = 0; dayStart = u; }
+    let maxRate = 0;
+    for (let m = u; m < u + U; m += 5) {
+      const t = new Date(t0.getTime() + m * 60000);
+      if (!inSeason(feeSeason, t)) continue;
+      const rule = price.rules.find((r) => inRule(r, t));
+      maxRate = Math.max(maxRate, rule ? rule.rate : price.otherRate ?? 0);
+    }
+    day += (maxRate * U) / 60;
+  }
+  cost += price.dayCap != null ? Math.min(day, price.dayCap) : day;
   return Math.round(cost);
 }
 
