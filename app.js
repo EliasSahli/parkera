@@ -3,7 +3,7 @@ import {
   prepare, pickOptions, applyFilters, navUrl, feeLabel, formatDistance, walkMinutes, walkText, fits,
   PAY_APPS, payAppUrl, opensDirectly, shareUrl, reportUrl,
 } from './core.js';
-import { evaluate, fmtDuration } from './rules.js';
+import { evaluate, fmtDuration, parseMaxStay } from './rules.js';
 import { initMap, updateMap, openPopupFor } from './map.js';
 import { attachChargers, chargingText } from './nobil.js';
 import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './panel.js';
@@ -33,7 +33,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.5.7';
+const APP_VERSION = '1.5.8';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -542,7 +542,11 @@ function renderList() {
   items.slice(0, 40).forEach((p) => {
     const li = document.createElement('li');
     if (!fits(p)) li.className = 'nofit';
-    const rule = p.fee === 'free' && p.maxStay && fits(p) ? `<span class="tag unknown">max ${escapeHtml(p.maxStay)}</span>` : '';
+    // Passar platsen trots att vald tid är längre än tidsgränsen gäller gränsen bara andra tider –
+    // "8 h: gratis" bredvid "max 30 min" såg ut som ett fel
+    const limMin = p.maxStay ? parseMaxStay(p.maxStay) : null;
+    const rule = p.fee === 'free' && p.maxStay && fits(p)
+      ? `<span class="tag unknown">${limMin != null && limMin < state.dur ? `max ${escapeHtml(p.maxStay)} gäller inte då` : `max ${escapeHtml(p.maxStay)}`}</span>` : '';
     // Råa regeltexter är långa: de ligger ihopfällda under "Regler"
     const ruleTexts = [p.fee === 'paid' ? p.price : null, p.extra, p.restriction].filter(Boolean);
     const tags = [
@@ -708,6 +712,12 @@ function openPay(p) {
   const others = [];
   if (p.payCode && p.source !== 'aimo') others.push(...Object.keys(PAY_APPS).filter((k) => k !== key && !PAY_APPS[k].only && !(PAY_APPS[k].name === app.name) && !(PAY_APPS[k].iosOnly && !isIos)));
   if (p.source === 'apcoa' && p.easypark && key !== 'apcoaflow') others.push('apcoaflow');
+  // "Parkering Göteborg" finns både som genväg och som app – visa namnet bara en gång
+  const seenNames = new Set();
+  for (let i = others.length - 1; i >= 0; i--) {
+    const nm = PAY_APPS[others[i]]?.name;
+    if (seenNames.has(nm)) others.splice(i, 1); else seenNames.add(nm);
+  }
   const box = $('payOthers');
   box.hidden = !others.length;
   box.innerHTML = 'Eller betala med ';

@@ -89,6 +89,26 @@ export function preferNear(list) {
   return near.length ? near : list;
 }
 
+// Orternas centrum i kranskommunerna. Photon tolkar "Mölndals centrum" som Mölndalsvägen i Göteborg
+// och "Kungälvs centrum" som Kungälvsgatan, så de vanligaste orterna finns här (OSM:s ortspunkt).
+const TOWNS = [
+  ['Mölndal', 57.65649, 12.01531], ['Kungsbacka', 57.48886, 12.07875], ['Lerum', 57.77017, 12.26951],
+  ['Kungälv', 57.8708, 11.97996], ['Alingsås', 57.92997, 12.53297], ['Mölnlycke', 57.65836, 12.11358],
+  ['Partille', 57.74063, 12.11008], ['Stenungsund', 58.07251, 11.82294], ['Kållered', 57.61029, 12.04981],
+  ['Lindome', 57.57913, 12.08766], ['Torslanda', 57.72437, 11.76534], ['Landvetter', 57.68869, 12.21902],
+  ['Gråbo', 57.83856, 12.2992], ['Nödinge', 57.89457, 12.05376], ['Älvängen', 57.95766, 12.11883],
+  ['Surte', 57.82676, 12.01616], ['Öckerö', 57.70925, 11.65641], ['Floda', 57.80777, 12.36234],
+  ['Bollebygd', 57.66886, 12.57072],
+];
+export function townSuggestions(query) {
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (q.length < 4) return [];
+  return TOWNS
+    .filter(([name]) => { const t = name.toLowerCase(); return [t, `${t}s`, `${t} centrum`, `${t}s centrum`, `${t} c`].some((v) => v.startsWith(q) && (q.length >= t.length || v === t + ' centrum' || v === t + 's centrum')); })
+    .slice(0, 2)
+    .map(([name, lat, lon]) => ({ label: `${name} centrum`, title: `${name} centrum`, sub: name, full: `${name} centrum`, kind: '◎', lat, lon }));
+}
+
 // Appens egna anläggningar (Apcoa, Aimo, handplockade) går att söka på namn, t.ex. "Kungsgaraget"
 export async function placeSuggestions(query, max = 3) {
   const q = query.trim().toLowerCase();
@@ -112,7 +132,7 @@ export async function suggest(query, signal) {
   if (q.length < 2) return [];
   const key = q.toLowerCase();
   if (suggestCache.has(key)) return suggestCache.get(key);
-  const own = await placeSuggestions(q).catch(() => []);
+  const own = [...townSuggestions(q), ...(await placeSuggestions(q).catch(() => []))];
   const url =
     'https://photon.komoot.io/api/?' +
     new URLSearchParams({

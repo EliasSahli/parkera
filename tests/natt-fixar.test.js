@@ -146,3 +146,12 @@ test('Stora P-hus: Nordstan (gratis 18–20, natt 5 kr, tak 199 kr) och "första
   assert.equal(evaluate(kh, new Date('2026-12-14T10:00'), 240).cost, 30);
   assert.equal(evaluate(kh, new Date('2026-12-14T22:00'), 120).reason, 'stängt 23.00–07.00');
 });
+
+test('Sökförslag: kranskommunernas centrum (Photon gav Mölndalsvägen för "Mölndals centrum")', async () => {
+  const { townSuggestions } = await import('../sources.js');
+  assert.equal(townSuggestions('Mölndals centrum')[0].label, 'Mölndal centrum');
+  assert.equal(townSuggestions('Kungälvs centrum')[0].label, 'Kungälv centrum');
+  assert.deepEqual(townSuggestions('Mölndalsvägen 12'), []);
+  assert.deepEqual(townSuggestions('Kungsbackagatan'), []);
+  assert.deepEqual(townSuggestions('Möl'), [], 'för kort');
+});

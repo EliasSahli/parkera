@@ -22,8 +22,18 @@ test('merge: bitar av samma namngivna p-hus blir en', () => {
   assert.equal(out[0].name, 'P-hus Nordstan');
   assert.equal(out[0].parts, 3);
   assert.equal(out[0].capacity, 2700); // samma tal på varje bit = totalen, inte 8100
-  assert.equal(out[0].geom.type, 'MultiPolygon');
-  assert.equal(out[0].geom.coordinates.length, 3);
+  // en sammanhängande kontur runt hela huset, inte en kant per bit
+  assert.equal(out[0].geom.type, 'Polygon');
+  assert.equal(out[0].geom.coordinates.length, 1, 'inga hål');
+});
+
+test('merge: separata markytor med samma namn behåller sina egna konturer', async () => {
+  const { unionGeom } = await import('../merge.js');
+  const sq = (x) => [[[x, 0], [x + 0.0002, 0], [x + 0.0002, 0.0002], [x, 0.0002], [x, 0]]];
+  assert.equal(unionGeom([sq(0), sq(0.001)], false).type, 'MultiPolygon', '60 m isär = två ytor');
+  assert.equal(unionGeom([sq(0), sq(0.0002)], false).type, 'Polygon', 'kant i kant = en yta');
+  assert.equal(unionGeom([sq(0), sq(0.00022)], true).type, 'Polygon', 'husdelar 1 m isär växer ihop');
+  assert.equal(unionGeom([sq(0)], true).type, 'Polygon');
 });
 
 test('merge: olika kapacitet per bit summeras, namnlös bit i huset slukas', () => {
@@ -61,4 +71,12 @@ test('merge: namnlösa husbitar som nuddar slås ihop, långt isär gör de inte
   assert.equal(mergeParts([item('a', 0, 0, h), item('b', 31, 0, h)]).length, 1);
   assert.equal(mergeParts([item('a', 0, 0, h), item('b', 60, 0, h)]).length, 2);
   assert.ok(gapM(rect(0, 0, 30, 30), rect(60, 0, 30, 30)) > 25);
+});
+
+test('merge: en smal del av själva ytan klipps inte bort (bara skåror utanför ytan stängs)', async () => {
+  const { closeSlits } = await import('../merge.js');
+  // L-form med en 3 m bred och 40 m lång arm – armen är en del av ytan och ska vara kvar
+  const m = 1 / 111320; const kx = 1 / (111320 * Math.cos((57.7 * Math.PI) / 180));
+  const ring = [[0, 57.7], [40 * kx, 57.7], [40 * kx, 57.7 + 3 * m], [3 * kx, 57.7 + 3 * m], [3 * kx, 57.7 + 30 * m], [0, 57.7 + 30 * m], [0, 57.7]];
+  assert.equal(closeSlits(ring).length, ring.length);
 });

@@ -1,8 +1,8 @@
 // Service worker: cachar bara appens egna filer så att den startar snabbt.
 // All data (adresser, parkeringar, karta) hämtas alltid färskt från nätet.
-const CACHE = 'parkera-v1.5.7';
+const CACHE = 'parkera-v1.5.8';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'sources.js', 'rules.js', 'config.js', 'geometry.js', 'tiles.js', 'nobil.js', 'cluster.js', 'merge.js', 'intro.js', 'panel.js', 'license.js', 'biz.js', 'crm.js', 'vault.js', 'gh.js', 'map.js', 'mapstyle.js', 'manifest.webmanifest', 'icons/icon-192.png',
-  'vendor/maplibre-gl-5.24.1/maplibre-gl.js', 'vendor/maplibre-gl-5.24.1/maplibre-gl.css'];
+  'vendor/maplibre-gl-5.24.1/maplibre-gl.js', 'vendor/polygon-clipping.js', 'vendor/maplibre-gl-5.24.1/maplibre-gl.css'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
