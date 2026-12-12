@@ -148,7 +148,13 @@ jobs:
             echo "Ingen förändring."
           else
             git commit -m "Göteborgsdata $(date -u +%Y-%m-%d)"
-            git push
+            # Någon kan ha publicerat kod medan jobbet körde: hämta den och försök igen
+            for i in 1 2 3; do
+              git push && break
+              [ "$i" = 3 ] && exit 1
+              sleep 5
+              git pull --rebase -X theirs origin main
+            done
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
