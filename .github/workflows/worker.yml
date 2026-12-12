@@ -1,0 +1,83 @@
+# Publicerar Parkeras server (worker/worker.js) på Cloudflare och lägger in adressen i appen.
+# Lediga platser i P-hus visas först när servern finns.
+#
+# Engångsinställning (se worker/README.md):
+#   Repository secrets: CLOUDFLARE_API_TOKEN och CLOUDFLARE_ACCOUNT_ID (GBG_APPID finns redan).
+# Kör sedan: Actions → Parkeras server → Run workflow. Därefter sker det av sig självt
+# när worker/ ändras.
+name: Parkeras server
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ['worker/worker.js', 'worker/wrangler.toml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gbg-snapshot   # samma grupp som nattjobbet: de committar inte samtidigt
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Saknas Cloudflare-nycklarna?
+        if: env.HAS_CF != 'true'
+        run: echo "::warning::CLOUDFLARE_API_TOKEN och CLOUDFLARE_ACCOUNT_ID saknas – servern publiceras inte. Se worker/README.md."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_CF == 'true'
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_CF == 'true'
+        with:
+          node-version: 22
+
+      - name: Tester för servern
+        if: env.HAS_CF == 'true'
+        run: node --test tests/worker.test.js
+
+      - name: Publicera på Cloudflare
+        id: deploy
+        if: env.HAS_CF == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: GBG_APPID
+        env:
+          GBG_APPID: ${{ secrets.GBG_APPID }}
+
+      - name: Kontrollera att servern svarar
+        if: env.HAS_CF == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          echo "Adress: $URL"
+          [ -n "$URL" ] || { echo "::error::Fick ingen adress från Cloudflare"; exit 1; }
+          for i in 1 2 3 4 5 6; do
+            curl -fsS "$URL/health" -H "Origin: https://eliassahli.github.io" | tee health.txt && break
+            sleep 10
+          done
+          grep -q '"key":true' health.txt || { echo "::error::Servern svarar men GBG_APPID saknas"; exit 1; }
+
+      - name: Lägg in adressen i appen
+        if: env.HAS_CF == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL="${URL%/}"
+          grep -q "PROXY_URL = '$URL'" config.js && { echo "Adressen finns redan."; exit 0; }
+          sed -i "s#^export const PROXY_URL = .*#export const PROXY_URL = '$URL';#" config.js
+          git config user.name "parkera-bot"
+          git config user.email "parkera-bot@users.noreply.github.com"
+          git commit -am "Parkeras server: $URL (lediga platser i P-hus)"
+          for i in 1 2 3; do git push && break; sleep 5; git pull --rebase origin main; done
+          gh api --method POST "repos/${{ github.repository }}/pages/builds" || true

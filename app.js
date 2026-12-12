@@ -13,7 +13,7 @@ import { initBiz, openBiz } from './biz.js';
 import { STATS_URL } from './config.js';
 import { initIntro } from './intro.js';
 import {
-  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchApcoa, fetchAimo, fetchChargers,
+  geocode, suggest, reverseGeocode, fetchOsmParkings, fetchGbgParkings, hasProxy, loadSnapshot, fetchCurated, fetchApcoa, fetchAimo, fetchChargers, fetchOccupancy,
   gbgCoverage,
 } from './sources.js';
 
@@ -33,7 +33,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '1.5.6';
+const APP_VERSION = '1.5.7';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i webbläsaren) ----------
@@ -307,7 +307,7 @@ async function chooseDest(dest) {
   status(dest.isHere ? 'Letar parkeringar runt dig…' : 'Letar parkeringar runt ' + dest.label + '…', { spin: true });
 
   const radius = Number(settings.radius) || 1500;
-  const parts = { osm: null, gbg: null, cur: null, apcoa: null, aimo: null, ev: null };
+  const parts = { osm: null, gbg: null, cur: null, apcoa: null, aimo: null, ev: null, occ: null };
   $('coverage').hidden = true;
   gbgCoverage(dest.lat, dest.lon).then((covered) => {
     if (req === state.req) $('coverage').hidden = covered !== false;
@@ -318,6 +318,8 @@ async function chooseDest(dest) {
   fetchCurated(dest.lat, dest.lon, radius).then((items) => { parts.cur = items; if (items.length) merge(); });
   fetchApcoa(dest.lat, dest.lon, radius).then((items) => { parts.apcoa = items; if (items.length) merge(); });
   fetchAimo(dest.lat, dest.lon, radius).then((items) => { parts.aimo = items; if (items.length) merge(); });
+  // Lediga platser i P-hus just nu (bara om Parkeras server finns)
+  fetchOccupancy(dest.lat, dest.lon, radius).then((occ) => { parts.occ = occ; if (occ?.size) merge(); });
   fetchChargers(dest.lat, dest.lon, radius).then((items) => {
     parts.ev = items;
     $('nobilCredit').hidden = !items.length;
@@ -327,6 +329,7 @@ async function chooseDest(dest) {
   const merge = () => {
     if (req !== state.req) return; // användaren har hunnit söka något annat
     state.all = attachChargers(prepare([...(parts.osm || []), ...(parts.gbg || []), ...(parts.cur || []), ...(parts.apcoa || []), ...(parts.aimo || [])], dest), parts.ev, dest);
+    if (parts.occ) for (const p of state.all) if (parts.occ.has(p.id)) p.freeSpaces = p.freeSpacesNow = parts.occ.get(p.id);
     state.loading = pending > 0;
     if (state.all.length || pending === 0) render();
     if (pending > 0) status(state.all.length ? 'Hämtar fler parkeringar…' : 'Letar parkeringar runt ' + dest.label + '…', { spin: true });

@@ -33,6 +33,21 @@ function json(body, status, origin, extra = {}) {
   });
 }
 
+// { at, items: [{ id, free, at }] } – id som i appen (gbg-private-123), at = när räknaren lästes
+export function occupancyBody(lists, now = Date.now()) {
+  const items = [];
+  for (const [kind, list] of Object.entries(lists)) {
+    for (const it of list) {
+      const free = Number(it.FreeSpaces ?? it.FreeParkingSpaces);
+      if (it.Id == null || !Number.isFinite(free)) continue;
+      const m = /\/Date\((-?\d+)/.exec(String(it.FreeSpacesDate || ''));
+      const at = m ? Number(m[1]) : (Date.parse(it.FreeSpacesDate) || null);
+      items.push({ id: `gbg-${kind}-${it.Id}`, free, at });
+    }
+  }
+  return { at: now, items };
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
@@ -41,7 +56,8 @@ export default {
 
     const url = new URL(request.url);
     if (url.pathname === '/health') return json({ ok: true, key: Boolean(env.GBG_APPID) }, 200, origin);
-    if (url.pathname !== '/parking') return json({ error: 'not found' }, 404, origin);
+    if (url.pathname !== '/parking' && url.pathname !== '/occupancy') return json({ error: 'not found' }, 404, origin);
+    const occupancyOnly = url.pathname === '/occupancy';
     if (!env.GBG_APPID) return json({ error: 'GBG_APPID saknas på servern' }, 500, origin);
 
     const lat = Number(url.searchParams.get('lat'));
@@ -55,7 +71,7 @@ export default {
     // Avrunda position (~50 m) så att närliggande sökningar delar cache
     const rLat = lat.toFixed(4);
     const rLon = lon.toFixed(4);
-    const cacheKey = new Request(`https://cache.parkera/parking?lat=${rLat}&lon=${rLon}&radius=${radius}`);
+    const cacheKey = new Request(`https://cache.parkera${url.pathname}?lat=${rLat}&lon=${rLon}&radius=${radius}`);
     const cache = typeof caches !== 'undefined' ? caches.default : null;
     if (cache) {
       const hit = await cache.match(cacheKey);
@@ -80,6 +96,9 @@ export default {
       commuter: 'CommuterParkings',
       handicap: 'HandicapParkings',
     };
+    // /occupancy: bara lediga platser (P-hus och pendelparkeringar har räknare) – litet svar,
+    // appen lägger det ovanpå nattens data
+    if (occupancyOnly) { delete lists.time; delete lists.toll; delete lists.handicap; }
     const keys = Object.keys(lists);
     const results = await Promise.allSettled(keys.map((k) => get(lists[k])));
     if (results.every((r) => r.status === 'rejected')) {
@@ -87,7 +106,7 @@ export default {
     }
     const out = {};
     keys.forEach((k, i) => { out[k] = results[i].status === 'fulfilled' ? results[i].value : []; });
-    const body = JSON.stringify(out);
+    const body = JSON.stringify(occupancyOnly ? occupancyBody(out) : out);
     if (cache) {
       ctx.waitUntil(cache.put(cacheKey, new Response(body, { headers: { 'Cache-Control': `public, max-age=${CACHE_SECONDS}` } })));
     }

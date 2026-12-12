@@ -1,0 +1,5 @@
+# Publiceras av GitHub-jobbet "Parkeras server" (.github/workflows/worker.yml)
+name = "parkera"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true

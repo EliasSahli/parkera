@@ -100,7 +100,9 @@ export async function placeSuggestions(query, max = 3) {
     .filter((p) => !seen.has(p.name) && seen.add(p.name))
     .slice(0, max)
     .map((p) => {
-      const place = (p.extra || '').split(' · ')[0].replace(/^.*\d{3} ?\d{2}\s*/, '') || p.municipality || '';
+      // Ort: ur adressen ("Kungsgatan 1, 411 19 Göteborg") om den finns, annars kommunen
+      const addr = (p.extra || '').split(' · ')[0];
+      const place = /\d{3} ?\d{2}/.test(addr) ? addr.replace(/^.*\d{3} ?\d{2}\s*/, '') : String(p.municipality || '').replace(/s? kommun$/i, '').replace(/^Göteborgs Stad$/, 'Göteborg');
       return { label: [p.name, place].filter(Boolean).join(', '), title: p.name, sub: [p.operator, place].filter(Boolean).join(' · '), full: p.name, kind: '🅿', lat: p.lat, lon: p.lon };
     });
 }
@@ -250,6 +252,23 @@ export async function fetchOsmParkings(lat, lon, radius) {
 // Hämtas bara av nattjobbet (nyckeln är en GitHub-secret). Webbläsaren läser de färdiga filerna
 // i data/gbg/ – inga nycklar och ingen kod från andra servrar körs i appen.
 export const hasProxy = () => Boolean(PROXY_URL);
+
+// Lediga platser just nu (via Parkeras server). Nattens data har inga räknare – de blir gamla
+// direkt – så appen hämtar bara dem live och lägger dem ovanpå. Utan server: null.
+export function occupancyMap(data, now = Date.now()) {
+  const out = new Map();
+  for (const it of data?.items || []) {
+    if (!it || !it.id || !Number.isFinite(it.free) || it.free < 0) continue;
+    if (it.at && now - it.at > 30 * 60 * 1000) continue; // räknaren har inte uppdaterats på länge
+    out.set(it.id, it.free);
+  }
+  return out;
+}
+export async function fetchOccupancy(lat, lon, radius) {
+  if (!PROXY_URL) return null;
+  const url = `${PROXY_URL.replace(/\/$/, '')}/occupancy?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radius=${Math.round(Math.min(radius, 3000))}`;
+  try { return occupancyMap(await fetchJson(url, {}, 6000)); } catch (e) { console.warn('Lediga platser:', e.message); return null; }
+}
 
 // Via Parkeras egen server (nyckeln ligger på servern)
 async function fetchViaProxy(lat, lon, radius) {

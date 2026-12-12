@@ -113,3 +113,27 @@ test('Felrapport: förifylld GitHub-issue med källtexter och tolkning', () => {
   assert.match(u.searchParams.get('body'), /passar inte – kräver tillstånd/);
   assert.ok(url.length < 6000);
 });
+
+test('Proxy /occupancy: bara lediga platser, med appens id', async () => {
+  const res = await worker.fetch(req('/occupancy?lat=57.7&lon=11.97&radius=800'), env, ctx);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(!calls.some((u) => /PublicTimeParkings|PublicTollParkings/.test(u)), 'gatuparkering hämtas inte');
+  const ids = body.items.map((i) => i.id).sort();
+  assert.deepEqual(ids, ['gbg-commuter-C', 'gbg-private-G']);
+  assert.equal(body.items.find((i) => i.id === 'gbg-private-G').free, 120);
+  assert.ok(!JSON.stringify(body).includes('hemlig-nyckel'));
+});
+
+test('Lediga platser: gamla räknare och trasiga värden ignoreras', async () => {
+  const { occupancyMap } = await import('../sources.js');
+  const now = Date.parse('2026-12-12T18:00:00Z');
+  const m = occupancyMap({ items: [
+    { id: 'gbg-private-1', free: 12, at: now - 5 * 60e3 },
+    { id: 'gbg-private-2', free: 40, at: now - 3 * 3600e3 },
+    { id: 'gbg-private-3', free: -1 },
+    { id: 'gbg-private-4', free: 0 },
+  ] }, now);
+  assert.deepEqual([...m], [['gbg-private-1', 12], ['gbg-private-4', 0]]);
+  assert.equal(occupancyMap(null).size, 0);
+});

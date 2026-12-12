@@ -120,6 +120,8 @@ test('Sökförslag: platser långt från Göteborg bara om inget närmare finns,
   const own = await placeSuggestions('kungsgara');
   assert.equal(own[0]?.title, 'Kungsgaraget');
   assert.equal(own[0].kind, '🅿');
+  const ns = await placeSuggestions('nordstan');
+  assert.equal(ns[0].label, 'P-hus Nordstan, Göteborg', 'orten, inte öppettiderna');
 });
 
 test('Tillstånd "på vissa platser" spärrar inte hela parkeringen (Streteredsskolan)', () => {

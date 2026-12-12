@@ -2,15 +2,29 @@
 
 Låter alla använda Göteborgs Stads data utan egen nyckel. Gratis upp till 100 000 anrop per dag.
 
-## Lägg upp (ca 5 minuter, i webbläsaren)
-1. Skapa ett gratis konto på https://dash.cloudflare.com/sign-up
-2. **Workers & Pages → Create → Create Worker** → namn: `parkera` → **Deploy**.
-3. **Edit code** → ta bort allt → klistra in hela `worker.js` → **Deploy**.
-4. Gå tillbaka till workern → **Settings → Variables and Secrets → Add**
-   - Type: **Secret**, Name: `GBG_APPID`, Value: din nyckel från data.goteborg.se → **Deploy**.
-5. Kopiera workerns adress, t.ex. `https://parkera.DITTNAMN.workers.dev`
-6. Kontrollera: öppna `https://parkera.DITTNAMN.workers.dev/health` – ska visa `{"ok":true,"key":true}`.
-7. Skicka adressen till Claude, som lägger in den i `config.js`. (Eller ändra `PROXY_URL` själv.)
+## Lägg upp (ca 10 minuter, en gång)
+Servern publiceras av GitHub-jobbet **Parkeras server** (`.github/workflows/worker.yml`), som också
+lägger in adressen i appen. Du behöver bara ge GitHub två nycklar från Cloudflare:
+
+1. Skapa ett gratis konto på https://dash.cloudflare.com/sign-up och bekräfta e-posten.
+2. **Konto-id:** på Cloudflares startsida, välj **Workers & Pages**. Till höger står **Account ID** – kopiera.
+3. **API-nyckel:** klicka på profilbilden → **Profile → API Tokens → Create Token** →
+   mallen **Edit Cloudflare Workers** → **Use template** → under *Account Resources* välj ditt konto →
+   **Continue to summary → Create Token** → kopiera nyckeln (den visas bara en gång).
+4. Första gången Workers används ber Cloudflare dig välja en underdomän (t.ex. `dittnamn.workers.dev`). Gör det under **Workers & Pages**.
+5. På GitHub: repot **parkera → Settings → Secrets and variables → Actions → New repository secret**:
+   - `CLOUDFLARE_ACCOUNT_ID` = konto-id:t från steg 2
+   - `CLOUDFLARE_API_TOKEN` = nyckeln från steg 3
+   (`GBG_APPID` finns redan och skickas med till servern.)
+6. **Actions → Parkeras server → Run workflow.** Efter någon minut är servern uppe, adressen ligger i
+   `config.js` och appen visar lediga platser i P-hus.
+
+Gick något fel står det i körningens logg (röda steg). Vanligast: nyckeln saknar behörighet (gör om steg 3)
+eller underdomänen är inte vald (steg 4).
+
+### Manuellt (om du hellre vill)
+Workers & Pages → Create Worker → namn `parkera` → klistra in `worker.js` → Deploy →
+Settings → Variables and Secrets → Secret `GBG_APPID` → lägg adressen i `config.js` (`PROXY_URL`).
 
 ## Säkerhet
 - Nyckeln ligger bara som hemlighet i Cloudflare, aldrig i koden eller webbläsaren.
