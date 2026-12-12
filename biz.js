@@ -6,7 +6,7 @@ import { getFile, putFile, testToken } from './gh.js';
 import { newLicense } from './license.js';
 import {
   STATUSES, emptyCrm, addLog, addCustomer, updateCustomer, addPayment, removePayment,
-  totalPaid, lastPayment, summary, sortedCustomers, fmtKr, websiteUrl, seedFirstLeads,
+  totalPaid, lastPayment, summary, sortedCustomers, fmtKr, websiteUrl,
 } from './crm.js';
 
 const CRM_PATH = 'data/crm.enc.json';
@@ -152,7 +152,6 @@ function viewSetup() {
     const key = await deriveKey(c1.value, salt);
     const crm = emptyCrm();
     crm.github.token = t;
-    seedFirstLeads(crm);
     addLog(crm, 'Företagsdelen skapades', { type: 'note' });
     Object.assign(S, { key, salt, iter: undefined, crm, sha: null });
     c1.value = c2.value = tok.value = '';
@@ -224,7 +223,7 @@ function viewNew() {
   body.replaceChildren(back(), customerForm(null, (f) => {
     const c = addCustomer(S.crm, f);
     S.view = 'customer'; S.sel = c.id;
-    render(); save(`Ny kund ${c.company}`);
+    render(); save('Ny kund');
   }, 'Lägg till kund'));
 }
 
@@ -292,7 +291,7 @@ function viewCustomer() {
     logList(entries, false));
 
   const edit = h('details', { class: 'bcard' }, h('summary', {}, 'Ändra uppgifter'),
-    customerForm(c, (f) => { updateCustomer(S.crm, c.id, f); render(); save(`Ändra ${c.company}`); }, 'Spara ändringar'));
+    customerForm(c, (f) => { updateCustomer(S.crm, c.id, f); render(); save('Ändra kund'); }, 'Spara ändringar'));
   body.replaceChildren(back(), contact, licBox, pays, logBox, edit);
 }
 
@@ -368,7 +367,7 @@ async function createLicense(c, expires) {
   setStatus('Skapar licens…');
   try {
     const lic = await newLicense({ company: c.company, expires });
-    await putFile(token, `data/licenses/${lic.id}.json`, JSON.stringify(lic.record, null, 2) + '\n', `Licens: ${c.company}`);
+    await putFile(token, `data/licenses/${lic.id}.json`, JSON.stringify(lic.record, null, 2) + '\n', `Licens ${lic.id}: ny`);
     c.license = { id: lic.id, token: lic.token, expires, active: true };
     if (c.status === 'lead') updateCustomer(S.crm, c.id, { status: expires ? 'trial' : 'active' });
     addLog(S.crm, `Licens skapad för ${c.company}${expires ? ` (t.o.m. ${expires})` : ' (tills vidare)'}`, { customerId: c.id, type: 'license' });
@@ -388,7 +387,7 @@ async function setLicense(c, patch, logText) {
     const rec = f ? JSON.parse(f.text) : {};
     if ('active' in patch) rec.active = patch.active;
     if ('expires' in patch) rec.expires = patch.expires;
-    await putFile(token, path, JSON.stringify(rec, null, 2) + '\n', `Licens: ${c.company} – ${logText}`, f?.sha);
+    await putFile(token, path, JSON.stringify(rec, null, 2) + '\n', `Licens ${c.license.id}: ${logText}`, f?.sha);
     Object.assign(c.license, patch);
     if (patch.active === false && c.status === 'active') updateCustomer(S.crm, c.id, { status: 'paused' });
     if (patch.active === true && c.status === 'paused') updateCustomer(S.crm, c.id, { status: 'active' });

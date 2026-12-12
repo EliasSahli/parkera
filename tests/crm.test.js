@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { deriveKey, encryptJson, decryptJson, newSalt, codeProblem } from '../vault.js';
 import {
   emptyCrm, addCustomer, addPayment, removePayment, updateCustomer, summary, totalPaid, lastPayment,
-  sortedCustomers, websiteUrl, seedFirstLeads, FIRST_LEADS,
+  sortedCustomers, websiteUrl,
 } from '../crm.js';
 
 test('Valv: rätt kod låser upp, fel kod gör det inte, inget läcker i klartext', async () => {
@@ -53,13 +53,8 @@ test('Kundregister: betalningar, summering och loggbok', () => {
   assert.ok(crm.log.filter((e) => e.type === 'payment').length >= 3);
 });
 
-test('Kundregister: hemsidor blir säkra länkar, de första företagen läggs in', () => {
-  assert.equal(websiteUrl('vvsgroup.se'), 'https://vvsgroup.se/');
+test('Kundregister: hemsidor blir säkra länkar', () => {
+  assert.equal(websiteUrl('example.se'), 'https://example.se/');
   assert.equal(websiteUrl('javascript:alert(1)'), null);
   assert.equal(websiteUrl(''), null);
-  const crm = emptyCrm();
-  seedFirstLeads(crm);
-  assert.equal(crm.customers.length, FIRST_LEADS.length);
-  assert.ok(crm.customers.every((c) => c.status === 'lead' && c.email));
-  assert.equal(crm.log.filter((e) => e.type === 'mail').length, FIRST_LEADS.length);
 });

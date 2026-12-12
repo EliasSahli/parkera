@@ -119,20 +119,3 @@ export function websiteUrl(w) {
     return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.href : null;
   } catch { return null; }
 }
-
-// De företag som fick mejl 6 dec 2026 – läggs in när företagsdelen skapas första gången
-export const FIRST_LEADS = [
-  { company: 'VVS Group AB', email: 'info@vvsgroup.se', website: 'vvsgroup.se', phone: '010-330 93 93' },
-  { company: 'Brunnsbo Rör AB', email: 'info@brunnsboror.se', website: 'brunnsboror.se', phone: '072-324 14 10' },
-  { company: 'Rörinspektion i Göteborg AB', email: 'gbg@rorinsp.se', website: 'ror-inspektion.se', phone: '031-86 99 00' },
-  { company: 'El-Fast Göteborg AB', email: 'info@elfastgbg.se', website: 'elfastgbg.com' },
-  { company: 'Eliam Elteknik AB', email: 'info@eliamelteknik.se', website: 'eliamelteknik.se', phone: '070-730 34 04' },
-  { company: 'Cleanhouse i Väst AB', email: 'info@cleanhousevast.se', website: 'cleanhousevast.se', phone: '031-300 88 58' },
-  { company: 'Hemfrid', email: 'info@hemfrid.se', website: 'hemfrid.se' },
-];
-export function seedFirstLeads(crm) {
-  for (const f of FIRST_LEADS) {
-    const c = addCustomer(crm, { ...f, status: 'lead' }, { now: new Date('2026-12-06T19:15:00+01:00') });
-    addLog(crm, `Mejl skickat: erbjudande om en veckas gratis test mot feedback`, { customerId: c.id, type: 'mail', at: '2026-12-06T19:15:00.000Z' });
-  }
-}

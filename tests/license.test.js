@@ -52,3 +52,17 @@ test('Licens: koder innehåller bara bokstäver och siffror (kan inte kapas i l�
     assert.match(lic.id, /[a-z0-9]$/);
   }
 });
+
+test('Licens: företagsnamnet syns varken i filen, id:t eller utan rätt kod', async () => {
+  const lic = await newLicense({ company: 'Hemliga Rör AB', now: new Date('2026-12-12') });
+  const file = JSON.stringify(lic.record);
+  assert.ok(!/hemliga|rör/i.test(file), 'inget namn i klartext');
+  assert.ok(!/hemliga|ror/i.test(lic.id), 'id:t är slumpat');
+  assert.match(lic.id, /^k-[a-z0-9]{10}$/);
+  const r = await verifyLicense({ token: lic.token, fetchImpl: serve({ [lic.id]: lic.record }) });
+  assert.equal(r.company, 'Hemliga Rör AB', 'kunden med länken ser sitt namn');
+  const { decryptName } = await import('../license.js');
+  assert.equal(await decryptName('x'.repeat(32), lic.record.nameEnc), '', 'fel kod ger inget namn');
+  const old = await verifyLicense({ token: lic.token, fetchImpl: serve({ [lic.id]: { hash: lic.record.hash, company: 'Gammal AB' } }) });
+  assert.equal(old.company, 'Gammal AB', 'äldre filer med namn i klartext fungerar');
+});

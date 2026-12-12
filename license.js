@@ -63,12 +63,39 @@ export async function verifyLicense({ token, fetchImpl = fetch, now = Date.now()
   try { rec = await res.json(); } catch { return { state: 'invalid' }; }
   const hash = await sha256Hex(t.secret);
   if (!sameHex(String(rec.hash || '').toLowerCase(), hash)) return { state: 'invalid' };
-  if (rec.active === false) return { state: 'revoked', company: rec.company };
-  if (expired(rec, now)) return { state: 'expired', company: rec.company, expires: rec.expires };
-  return { state: 'ok', id: t.id, company: String(rec.company || ''), expires: rec.expires || null, admin: rec.admin === true };
+  const company = await companyOf(rec, t.secret);
+  if (rec.active === false) return { state: 'revoked', company };
+  if (expired(rec, now)) return { state: 'expired', company, expires: rec.expires };
+  return { state: 'ok', id: t.id, company, expires: rec.expires || null, admin: rec.admin === true };
 }
 
 export const allowed = (state) => state === 'ok' || state === 'offline';
+
+// Företagsnamnet ligger krypterat i den publika licensfilen, med en nyckel från kundens
+// hemliga kod. Bara den som har länken kan läsa namnet (hemligheten är 32 slumpade tecken,
+// så SHA-256 räcker som nyckel). Äldre filer har namnet i klartext i "company".
+async function nameKey(secret) {
+  const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`parkera-namn|${secret}`));
+  return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+const toB64 = (u8) => btoa(String.fromCharCode(...u8));
+const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export async function encryptName(secret, name) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await nameKey(secret), new TextEncoder().encode(name)));
+  return `${toB64(iv)}.${toB64(ct)}`;
+}
+export async function decryptName(secret, box) {
+  try {
+    const [iv, ct] = String(box).split('.');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, await nameKey(secret), fromB64(ct));
+    return new TextDecoder().decode(pt);
+  } catch { return ''; }
+}
+async function companyOf(rec, secret) {
+  if (rec.nameEnc) return decryptName(secret, rec.nameEnc);
+  return String(rec.company || '');
+}
 
 // För admin-sidan: ny licens
 export function slug(name) {
@@ -88,12 +115,12 @@ export function randomSecret(length = 32) {
   }
   return out.join('');
 }
+// Id:t är slumpat (inte företagsnamnet), så filnamnet och commit-meddelandet avslöjar inte kunden.
 export async function newLicense({ company, expires = null, now = new Date() }) {
-  const suffix = randomSecret(4).toLowerCase();
-  const id = `${slug(company)}-${suffix}`;
+  const id = `k-${randomSecret(10).toLowerCase()}`;
   const secret = randomSecret();
   const record = {
-    company: String(company).trim().slice(0, 80),
+    nameEnc: await encryptName(secret, String(company).trim().slice(0, 80)),
     hash: await sha256Hex(secret),
     active: true,
     expires: expires || null,
