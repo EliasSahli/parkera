@@ -44,14 +44,15 @@ test('handplockade: ersätter OSM-ytan i stället för att visas dubbelt', async
   assert.equal(res[0].source, 'curated');
 });
 
-test('handplockade: priset räknas och visas som ungefärligt', async () => {
+test('handplockade: priset räknas, "från"-pris visas som ungefärligt', async () => {
   const out = await buildCurated({ source, fetchImpl: fakeFetch, pause: 0 });
   const start = new Date('2026-11-24T10:00:00+01:00');
   for (const p of out.items) {
     const e = evaluate(p, start, 120);
     assert.ok(e.ok, p.name);
-    assert.ok(e.cost > 0, `${p.name}: ${JSON.stringify(e)} (${p.price})`);
-    assert.equal(e.approx, true);
+    if (/första .* gratis/i.test(p.price)) assert.equal(e.cost, 0, `${p.name}: gratis de första timmarna`);
+    else assert.ok(e.cost > 0, `${p.name}: ${JSON.stringify(e)} (${p.price})`);
+    assert.equal(e.approx, p.priceFrom, `${p.name}: "från"-pris visas som ungefärligt, exakt pris som exakt`);
   }
   const allum = out.items.find((i) => i.curatedId === 'allum');
   assert.equal(evaluate(allum, start, 120).cost, 14);

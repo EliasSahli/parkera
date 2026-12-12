@@ -104,6 +104,54 @@
       "priceFrom": true,
       "source": "https://www.apcoa.se/en/find-a-car-park/car-parking/moelndal",
       "checked": "2026-11-23"
+    },
+    {
+      "id": "p-hus-nordstan",
+      "name": "P-hus Nordstan",
+      "municipality": "Göteborgs kommun",
+      "osmName": "P-hus Nordstan",
+      "address": "Götgatan 10, Göteborg",
+      "lat": 57.7097,
+      "lon": 11.9685,
+      "operator": "Nordstan",
+      "spaces": 2700,
+      "price": "30 kr/tim alla dagar 06-18. Avgiftsfritt alla dagar 18-20. 30 kr/tim alla dagar 20-22. 5 kr/tim alla dagar 22-06. Maxpris 199 kr/dygn.",
+      "hours": "Öppet dygnet runt. Söndagar januari–november: 3 tim gratis.",
+      "priceFrom": false,
+      "source": "https://parkman.nu/en/parking/nordstan/",
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "p-hus-kanold",
+      "name": "P-hus Kanold",
+      "municipality": "Göteborgs kommun",
+      "osmName": "Kanold",
+      "address": "Sofierogatan 1, Göteborg",
+      "lat": 57.6962,
+      "lon": 11.9953,
+      "operator": "Aimo Park",
+      "spaces": 400,
+      "price": "30 kr/tim alla dagar 08-20. Övrig tid 3 kr/tim.",
+      "hours": "Öppet dygnet runt",
+      "priceFrom": false,
+      "source": "https://www.aimopark.se/en/cities/goteborg/p-hus-kanold",
+      "checked": "2026-12-12"
+    },
+    {
+      "id": "kongahalla-palissaden",
+      "name": "Kongahälla Center / Palissaden",
+      "municipality": "Kungälvs kommun",
+      "osmName": "Palissaden",
+      "address": "Älvebacken 1, Kungälv",
+      "lat": 57.8751,
+      "lon": 11.969,
+      "operator": "Parkman",
+      "spaces": 1200,
+      "price": "Första 3 tim gratis. Därefter 15 kr/30 min. Maxpris 150 kr/dygn.",
+      "hours": "Stängt alla dagar 23-07.",
+      "priceFrom": false,
+      "source": "https://parkman.nu/en/parking/kongahalla-center",
+      "checked": "2026-12-12"
     }
   ]
 }

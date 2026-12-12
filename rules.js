@@ -291,8 +291,10 @@ export function parseBans(text) {
 
 // "P-tillstånd erfordras helgfri Mån-Fre 07-17", "Förhyrda platser 07-17"
 const PERMIT_RE = /ej publik|tjänsteparkeringstillstånd|endast dig med|p-tillstånd erfordras|tillstånd (?:krävs|erfordras)|förhyrda platser|endast (?:för )?(?:boende|tillståndshavare|abonnenter|förhyrda)|reserverad(?:e)? platser/i;
+// "P-tillstånd erfordras 7-17 på vissa platser" gäller bara en del av platserna – resten är öppna
+const PARTIAL_RE = /på vissa (?:p-)?platser|vissa platser|på delar av|delar av (?:parkeringen|ytan|platsen)|en del av platserna/i;
 export function parsePermits(text) {
-  return sentences(text).filter((s) => PERMIT_RE.test(s)).map((s) => makeRule(s));
+  return sentences(text).filter((s) => PERMIT_RE.test(s) && !PARTIAL_RE.test(s)).map((s) => makeRule(s));
 }
 
 // Tidsgränsens giltighet:
@@ -333,6 +335,9 @@ export function parseExtraRules(text) {
     const max = /max\.?\s*p-tid:?\s*(\d+(?:[.,]\d+)?\s*(?:min|tim(?:mar|me)?|h|dygn|dagar|dag))(.*)$/i.exec(s);
     const free = /fri\s+(kund\s+)?(?:parkering|p)-?\s*(\d+(?:[.,]\d+)?\s*(?:min|tim(?:mar|me)?|h))(.*)$/i.exec(s);
     const cont = /^(\d+(?:[.,]\d+)?\s*(?:min|tim(?:mar|me)?|h))\s+(.*\d.*)$/i.exec(s);
+    // "Första 3 tim gratis. Därefter 15 kr/30 min." (köpcentrum m.fl.)
+    const first = /^(?:de\s+)?första\s+(\d+(?:[.,]\d+)?\s*(?:min(?:uter(?:na)?)?|tim(?:mar(?:na)?|me)?|h))\s+(?:gratis|fritt|avgiftsfritt|är gratis)(.*)$/i.exec(s);
+    if (first) { freeRules.push({ minutes: parseMaxStay(first[1]), rule: makeRule(first[2] || ''), first: true }); prev = null; continue; }
     if (max) { const r = makeRule(max[2]); maxRules.push({ minutes: parseMaxStay(max[1]), rule: r.hasWindow || r.days ? r : null }); prev = 'max'; }
     else if (free) { if (!free[1]) freeRules.push({ minutes: parseMaxStay(free[2]), rule: makeRule(free[3]) }); prev = free[1] ? null : 'free'; }
     else if (cont && prev) {
@@ -389,6 +394,8 @@ export function evaluate(p, start, durMin) {
   }
 
   const { maxRules, freeRules } = parseExtraRules(p.extra);
+  // "Första 3 tim gratis" kan också stå i pristexten
+  if (p.price) freeRules.push(...parseExtraRules(p.price).freeRules.filter((f) => f.first));
   for (const x of maxRules) {
     if (x.minutes != null && x.minutes < durMin && (!x.rule || ruleDuring([x.rule], start, durMin))) {
       return fail(`max ${fmtDuration(x.minutes)}`);

@@ -67,7 +67,7 @@ export async function buildCurated({ source, fetchImpl = fetch, previous = null,
       // Namnet hittades inte som parkering i OSM: sök platsen (adress, annars namn + ort).
       // Formen lånas då i appen från närmaste OSM-yta (borrowShapes).
       const query = e.address || `${e.name}, ${e.municipality.replace(/ kommun$/, '').replace(/s$/, '')}`;
-      if (lat == null) {
+      if (lat == null && !(Number.isFinite(e.lat) && Number.isFinite(e.lon))) {
         const pos = await nominatim(query, fetchImpl);
         if (pos) ({ lat, lon } = pos);
         await sleep(pause); // Nominatims regler: högst ett anrop per sekund
@@ -75,6 +75,7 @@ export async function buildCurated({ source, fetchImpl = fetch, previous = null,
     } catch (err) {
       console.warn(`${e.name}: ${err.message}`);
     }
+    if (lat == null && Number.isFinite(e.lat) && Number.isFinite(e.lon)) ({ lat, lon } = e); // känd position i källfilen
     if (lat == null) {
       const old = prevById.get(e.id); // behåll gårdagens position om sökningen misslyckas
       if (old) ({ lat, lon, geom, osmId } = old);
@@ -89,7 +90,7 @@ export async function buildCurated({ source, fetchImpl = fetch, previous = null,
       kind: 'Parkeringshus / anläggning',
       lat: mid?.lat ?? lat,
       lon: mid?.lon ?? lon,
-      fee: e.price ? 'paid' : 'unknown',
+      fee: e.fee || (e.price ? 'paid' : 'unknown'),
       price: e.price || null,
       priceFrom: Boolean(e.priceFrom),
       capacity: e.spaces ?? null,

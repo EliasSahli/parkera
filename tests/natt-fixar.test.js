@@ -121,3 +121,26 @@ test('Sökförslag: platser långt från Göteborg bara om inget närmare finns,
   assert.equal(own[0]?.title, 'Kungsgaraget');
   assert.equal(own[0].kind, '🅿');
 });
+
+test('Tillstånd "på vissa platser" spärrar inte hela parkeringen (Streteredsskolan)', () => {
+  const p = { id: 'st', fee: 'paid', price: '5 kr/tim alla dagar 00-24.', extra: 'P-tillstånd erfordras 7-17 på vissa platser. Se skyltsättning på platsen.' };
+  const e = evaluate(p, new Date('2026-12-14T12:00'), 120);
+  assert.equal(e.ok, true);
+  assert.equal(e.cost, 10);
+  const all = { id: 'h', fee: 'paid', price: '32 kr/tim alla dagar 08-22.', extra: 'P-tillstånd erfordras helgfri Mån-Fre 07-17.' };
+  assert.equal(evaluate(all, new Date('2026-12-14T12:00'), 120).reason, 'kräver tillstånd');
+});
+
+test('Stora P-hus: Nordstan (gratis 18–20, natt 5 kr, tak 199 kr) och "första 3 tim gratis"', () => {
+  const nordstan = { id: 'n', fee: 'paid', price: '30 kr/tim alla dagar 06-18. Avgiftsfritt alla dagar 18-20. 30 kr/tim alla dagar 20-22. 5 kr/tim alla dagar 22-06. Maxpris 199 kr/dygn.' };
+  assert.equal(evaluate(nordstan, new Date('2026-12-14T10:00'), 120).cost, 60);
+  assert.equal(evaluate(nordstan, new Date('2026-12-14T17:00'), 180).cost, 30);
+  assert.equal(evaluate(nordstan, new Date('2026-12-14T21:00'), 120).cost, 35);
+  assert.equal(evaluate(nordstan, new Date('2026-12-14T08:00'), 600).cost, 199);
+  const kh = { id: 'k', fee: 'paid', price: 'Första 3 tim gratis. Därefter 15 kr/30 min. Maxpris 150 kr/dygn.', extra: 'Stängt alla dagar 23-07.' };
+  const two = evaluate(kh, new Date('2026-12-14T10:00'), 120);
+  assert.equal(two.cost, 0);
+  assert.match(two.note, /första 3 h gratis/);
+  assert.equal(evaluate(kh, new Date('2026-12-14T10:00'), 240).cost, 30);
+  assert.equal(evaluate(kh, new Date('2026-12-14T22:00'), 120).reason, 'stängt 23.00–07.00');
+});
