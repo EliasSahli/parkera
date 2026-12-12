@@ -1,14 +1,14 @@
 {
- "generated": "2026-12-11T18:27:24.545Z",
- "places": 13694,
- "withRules": 5069,
- "spaces": 329785,
- "spacesKnown": 102920,
+ "generated": "2026-12-12T17:04:40.722Z",
+ "places": 13671,
+ "withRules": 5034,
+ "spaces": 331144,
+ "spacesKnown": 104187,
  "bySource": {
   "gbg": 3738,
-  "osm": 9734,
+  "osm": 9708,
   "apcoa": 142,
   "aimo": 75,
-  "curated": 5
+  "curated": 8
  }
 }
