@@ -5,6 +5,7 @@ name: Göteborgsdata (nattlig)
 on:
   schedule:
     - cron: '17 2 * * *' # 03:17 svensk vintertid
+    - cron: '47 13 * * *' # reserv 14:47 – GitHub hoppar ibland över schemalagda körningar; sparar bara om datan ändrats
   workflow_dispatch: {}
   # Kör också direkt när jobbet eller skriptet ändras (datan själv triggar inte, så ingen loop)
   push:
