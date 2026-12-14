@@ -3,9 +3,9 @@
   "items": [
     {
       "id": "allum",
-      "name": "Allum",
+      "name": "Allum Slottskullen",
       "municipality": "Partille kommun",
-      "osmName": "Allum|Slottskullen",
+      "osmName": "Slottskullen|Allum",
       "operator": "Apcoa",
       "spaces": 1647,
       "price": "Första 3 tim gratis. Därefter 30 kr per påbörjad timme alla dagar 06-21. 7 kr per påbörjad timme alla dagar 21-06. Maxpris 150 kr/dygn.",
