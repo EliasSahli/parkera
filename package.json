@@ -6,5 +6,8 @@
  "scripts": {
   "test": "TZ=Europe/Stockholm node --test tests/*.test.js",
   "fuzz": "TZ=Europe/Stockholm node scripts/fuzz.mjs . 300 > /dev/null"
+ },
+ "dependencies": {
+  "wrangler": "^3.90.0"
  }
 }
