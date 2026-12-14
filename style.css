@@ -493,3 +493,4 @@ button.ghost.small { padding: 5px 10px; font-size: 13px; }
 .lock-demo { width: 100%; padding: 13px; border: 0; border-radius: 12px; background: var(--fill); color: var(--go); font: inherit; font-weight: 600; cursor: pointer; }
 .demo-bar .narrow-only { display: none; }
 @media (max-width: 359px) { .demo-bar .wide-only { display: none; } .demo-bar .narrow-only { display: inline; } }
+body.searching .demo-bar { display: none; }
