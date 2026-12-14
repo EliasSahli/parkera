@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-14T10:34:13.460Z",
+ "generated": "2026-12-14T10:59:48.398Z",
  "places": 13684,
- "withRules": 5062,
- "spaces": 331896,
- "spacesKnown": 104860,
+ "withRules": 5063,
+ "spaces": 331862,
+ "spacesKnown": 105192,
  "bySource": {
   "gbg": 3738,
-  "osm": 9723,
+  "osm": 9719,
   "apcoa": 142,
   "aimo": 64,
-  "curated": 17
+  "curated": 21
  },
  "byArea": [
   {
@@ -26,7 +26,7 @@
    "withRules": 131,
    "paid": 59,
    "free": 61,
-   "spaces": 26793
+   "spaces": 26528
   },
   {
    "name": "Mölndal",
@@ -50,7 +50,7 @@
    "withRules": 35,
    "paid": 6,
    "free": 29,
-   "spaces": 8890
+   "spaces": 8843
   },
   {
    "name": "Partille",
@@ -58,15 +58,15 @@
    "withRules": 54,
    "paid": 19,
    "free": 35,
-   "spaces": 12749
+   "spaces": 12742
   },
   {
    "name": "Härryda",
    "places": 423,
-   "withRules": 80,
+   "withRules": 81,
    "paid": 28,
-   "free": 47,
-   "spaces": 17220
+   "free": 48,
+   "spaces": 17505
   },
   {
    "name": "Ale",
