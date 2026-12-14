@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T16:07:34.437Z",
+ "generated": "2026-12-14T10:07:29.060Z",
  "places": 13679,
  "withRules": 5054,
  "spaces": 329948,
@@ -10,5 +10,111 @@
   "apcoa": 142,
   "aimo": 64,
   "curated": 8
- }
+ },
+ "byArea": [
+  {
+   "name": "Göteborg",
+   "places": 8178,
+   "withRules": 4384,
+   "paid": 2045,
+   "free": 2280,
+   "spaces": 200510
+  },
+  {
+   "name": "Kungsbacka",
+   "places": 1420,
+   "withRules": 131,
+   "paid": 59,
+   "free": 61,
+   "spaces": 26793
+  },
+  {
+   "name": "Mölndal",
+   "places": 931,
+   "withRules": 156,
+   "paid": 89,
+   "free": 65,
+   "spaces": 22315
+  },
+  {
+   "name": "Kungälv",
+   "places": 767,
+   "withRules": 101,
+   "paid": 31,
+   "free": 70,
+   "spaces": 20286
+  },
+  {
+   "name": "Lerum",
+   "places": 519,
+   "withRules": 33,
+   "paid": 5,
+   "free": 28,
+   "spaces": 8788
+  },
+  {
+   "name": "Partille",
+   "places": 440,
+   "withRules": 52,
+   "paid": 19,
+   "free": 33,
+   "spaces": 12606
+  },
+  {
+   "name": "Härryda",
+   "places": 423,
+   "withRules": 78,
+   "paid": 28,
+   "free": 45,
+   "spaces": 17052
+  },
+  {
+   "name": "Ale",
+   "places": 403,
+   "withRules": 49,
+   "paid": 9,
+   "free": 40,
+   "spaces": 9135
+  },
+  {
+   "name": "Alingsås",
+   "places": 252,
+   "withRules": 40,
+   "paid": 7,
+   "free": 33,
+   "spaces": 6408
+  },
+  {
+   "name": "Bollebygd",
+   "places": 166,
+   "withRules": 13,
+   "paid": 0,
+   "free": 13,
+   "spaces": 3335
+  },
+  {
+   "name": "Öckerö",
+   "places": 155,
+   "withRules": 13,
+   "paid": 1,
+   "free": 12,
+   "spaces": 2360
+  },
+  {
+   "name": "Tjörn",
+   "places": 19,
+   "withRules": 3,
+   "paid": 0,
+   "free": 3,
+   "spaces": 284
+  },
+  {
+   "name": "Stenungsund",
+   "places": 6,
+   "withRules": 1,
+   "paid": 1,
+   "free": 0,
+   "spaces": 76
+  }
+ ]
 }

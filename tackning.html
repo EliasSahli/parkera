@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Var Parkera fungerar: antal parkeringar och hur många som har pris och regler, per kommun i Göteborgsregionen.">
+  <meta name="theme-color" content="#0a84ff">
+  <link rel="icon" href="icons/icon-192.png">
+  <title>Var fungerar Parkera? – täckning per kommun</title>
+  <style>
+    :root { --ink: #1d1d1f; --muted: #6e6e73; --bg: #fff; --soft: #f5f5f7; --go: #0a84ff; --green: #34c759; --line: rgba(0,0,0,.08);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --muted: #a1a1a6; --bg: #000; --soft: #161617; --line: rgba(255,255,255,.12); } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+    .wrap { max-width: 880px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 22px 64px; }
+    .brand a { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: inherit; text-decoration: none; }
+    .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--go); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    h1 { font-size: clamp(30px, 5.5vw, 46px); line-height: 1.08; letter-spacing: -.02em; margin: 40px 0 14px; }
+    .lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; }
+    .big { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 34px; }
+    .big div { background: var(--soft); border-radius: 16px; padding: 16px 18px; }
+    .big b { display: block; font-size: 28px; letter-spacing: -.01em; }
+    .big span { color: var(--muted); font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-size: 14px; font-weight: 600; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; min-width: 80px; }
+    .bar i { display: block; height: 100%; background: var(--green); }
+    .pct { font-size: 14px; color: var(--muted); }
+    .note { color: var(--muted); font-size: 15px; margin-top: 22px; }
+    .cta { display: inline-block; margin-top: 26px; background: var(--green); color: #fff; text-decoration: none; font-weight: 700; padding: 13px 22px; border-radius: 14px; }
+    @media (max-width: 560px) { .hide-s { display: none; } th, td { padding: 9px 3px; font-size: 15px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><a href="foretag.html"><span class="logo">P</span> Parkera</a></div>
+    <h1>Var fungerar Parkera?</h1>
+    <p class="lead">Parkera täcker hela Göteborgsregionen, från Kungsbacka till Kungälv och Alingsås. Här ser ni hur många parkeringar appen känner till i varje kommun, och hur många av dem som har pris och regler. Siffrorna uppdateras varje natt.</p>
+    <div class="big" id="big"></div>
+    <table>
+      <thead><tr><th>Kommun</th><th class="n">Parkeringar</th><th class="n hide-s">Bilplatser</th><th>Med pris och regler</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="4">Hämtar…</td></tr></tbody>
+    </table>
+    <p class="note"><b>Så läser ni tabellen.</b> "Med pris och regler" betyder att appen vet om platsen kostar pengar, vad den kostar och hur länge man får stå. För övriga platser visar appen platsen men skriver "pris okänt", så att föraren läser skylten. I Göteborg kommer reglerna direkt från Göteborgs Stad. I kranskommunerna kommer de från operatörerna (bland annat Apcoa och Aimo Park), från kommunernas taxor och från OpenStreetMap, och vi fyller på hela tiden.</p>
+    <p class="note">Indelningen utanför Göteborg är ungefärlig: varje parkering räknas till närmaste centralort. Antalet bilplatser är delvis uppskattat utifrån ytans storlek.</p>
+    <p class="note" id="updated"></p>
+    <a class="cta" href="foretag.html#testa">Testa Parkera för ert företag</a>
+  </div>
+  <script type="module" src="tackning.js"></script>
+</body>
+</html>

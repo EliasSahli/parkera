@@ -25,6 +25,9 @@
     .lead { font-size: clamp(18px, 2.2vw, 21px); color: var(--muted); margin: 0 0 28px; max-width: 34em; }
     .cta { display: inline-block; background: var(--green); color: #fff; text-decoration: none; font-weight: 700; font-size: 18px; padding: 15px 26px; border-radius: 14px; }
     .cta-alt { background: transparent; color: var(--green); box-shadow: inset 0 0 0 2px var(--green); margin-left: 8px; }
+    .price { max-width: 30em; margin: 0 auto 24px; background: var(--bg); border-radius: 16px; padding: 16px 20px; }
+    .price b { display: block; font-size: 20px; margin-bottom: 4px; }
+    .price span { color: var(--muted); }
     .cta-note { color: var(--muted); font-size: 15px; margin-top: 12px; }
     .phone { justify-self: center; width: min(320px, 78vw); border-radius: 38px; border: 10px solid #1d1d1f; box-shadow: 0 30px 60px rgba(0,0,0,.18); overflow: hidden; background: #1d1d1f; }
     .phone img { display: block; width: 100%; height: auto; }
@@ -115,7 +118,7 @@
           <li><b>Skylten gäller alltid</b><span>Parkera bygger på öppna data och operatörernas prislistor. Kontrollera skylten på plats – Parkera kan inte garantera att allt är aktuellt.</span></li>
           <li><b>Priset är en uppskattning</b><span>Kvittot finns i betalappen (Parkster, EasyPark, Parkering Göteborg m.fl.). Parkera tar inte betalt för parkeringen.</span></li>
           <li><b>Loggen stannar i telefonen</b><span>Ingen inloggning och inga personuppgifter skickas till oss. Byt telefon? Exportera först.</span></li>
-          <li><b>Göteborg med kranskommuner</b><span>Bäst täckning i Göteborg; Mölndal, Partille, Kungälv och Kungsbacka med flera finns med där data finns.</span></li>
+          <li><b>Göteborg med kranskommuner</b><span>Bäst täckning i Göteborg; Mölndal, Partille, Kungälv och Kungsbacka med flera finns med där data finns. <a href="tackning.html">Se täckningen per kommun</a>.</span></li>
         </ul>
       </div>
     </div>
@@ -124,6 +127,12 @@
       <div class="wrap">
         <h2>Vill ni testa?</h2>
         <p class="sub" style="margin-left:auto;margin-right:auto">En vecka gratis för ert företag. Vi vill gärna höra vad som skulle göra Parkera värt att betala för.</p>
+        <!-- PRIS: Elias fyller i pris per förare och månad här när det är bestämt (t.ex. "<b>NN kr</b> per förare och månad, exkl. moms"). -->
+        <div class="price" id="pris">
+          <b>Pris</b>
+          <span>Ett fast pris per förare och månad, utan bindningstid. Testveckan är gratis. Hör av er så får ni ett pris för ert företag.</span>
+        </div>
+        <a class="cta" href="./?demo" style="margin-bottom:10px">Prova direkt i ett dygn</a><br>
         <a class="cta" href="mailto:elias.parkera@gmail.com?subject=Testa%20Parkera%20gratis%20i%20en%20vecka">Kontakta Elias – elias.parkera@gmail.com</a>
       </div>
     </section>
