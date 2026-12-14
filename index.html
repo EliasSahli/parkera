@@ -5,292 +5,414 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self'; connect-src 'self' https://api.github.com https://*.workers.dev https://tiles.openfreemap.org https://photon.komoot.io https://nominatim.openstreetmap.org https://overpass-api.de https://overpass.kumi.systems; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <title>Parkera</title>
-  <meta name="theme-color" content="#0f1b2d">
+  <title>Framme</title>
+  <meta name="theme-color" content="#f5f2ed">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Skriv in vart du ska – få närmaste parkering och gratisparkering, och kör dit direkt.">
+  <meta name="description" content="Framme – rätt parkering vid varje adress. Pris, gångtid och ett tryck för att köra dit.">
+  <meta name="apple-mobile-web-app-title" content="Framme">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/framme-mark.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preload" href="fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/maplibre-gl-5.24.1/maplibre-gl.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
-<body>
+<body data-view="map" data-mode="home">
   <div id="map" class="map" aria-label="Karta"></div>
 
+  <a class="trial-bar" id="demoBar" href="foretag.html#testa" hidden><i data-ic="timer"></i><span class="grow">Demoläge, <span id="demoLeft"></span></span><span class="link">Köp licens</span></a>
+
   <div class="fabs">
-    <button class="fab" id="settingsBtn" type="button" aria-label="Inställningar och om Parkera">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.43-2.53a7.8 7.8 0 0 0 0-1.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.3 7.3 0 0 0-1.68-.97l-.36-2.54A.5.5 0 0 0 14.13 2h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.6.24-1.17.57-1.68.97l-2.39-.96a.5.5 0 0 0-.6.22L2.84 8.51a.5.5 0 0 0 .12.64l2.03 1.58a7.8 7.8 0 0 0 0 1.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.51.4 1.08.73 1.68.97l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.6-.24 1.17-.57 1.68-.97l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58Z"/></svg>
-    </button>
-    <button class="fab" id="bizBtn" type="button" aria-label="Företaget: kunder och loggbok" title="Företaget" hidden>
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2Zm0 3h6V6H9v1Zm-5 4v7h16v-7h-6v1h-4v-1H4Z"/></svg>
-    </button>
-    <button class="fab" id="logBtn" type="button" aria-label="Parkeringslogg och kundadresser" title="Logg">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm8 1.5V8h4.5L14 3.5ZM7 11v2h10v-2H7Zm0 4v2h10v-2H7Zm0-8v2h5V7H7Z"/></svg>
-    </button>
-    <button class="fab" id="hereBtn" type="button" aria-label="Parkera här – använd min position" title="Parkera här">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M21.4 2.6a.9.9 0 0 0-.97-.2L3.03 9.3a.9.9 0 0 0 .08 1.7l7.2 2.2 2.2 7.2a.9.9 0 0 0 1.7.08l6.9-17.4a.9.9 0 0 0-.2-.97Z"/></svg>
-    </button>
+    <button class="fab" id="locateBtn" type="button" aria-label="Visa min position"><i data-ic="here"></i></button>
   </div>
 
+  <!-- ===================== Kartan: kortet nerifrån ===================== -->
   <section class="panel" id="panel" data-detent="peek" aria-label="Sök parkering">
     <div class="grab" id="grab" aria-hidden="true"><span></span></div>
     <div class="panel-body" id="panelBody">
-    <form id="searchForm" class="search" autocomplete="off" role="search">
-      <svg class="mag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
-      <input id="q" type="search" placeholder="Sök adress eller plats" enterkeyhint="search" aria-label="Destination" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120">
-      <button type="submit" class="sr-only" tabindex="-1">Sök</button>
-    </form>
-    <ul id="suggestions" class="suggestions" hidden role="listbox"></ul>
 
-    <div class="dur">
-      <span>Jag stannar</span>
-      <div class="chips" id="durBar" role="radiogroup" aria-label="Parkeringstid">
-        <button type="button" data-min="30">30 min</button>
-        <button type="button" data-min="60">1 h</button>
-        <button type="button" data-min="120">2 h</button>
-        <button type="button" data-min="180">3 h</button>
-        <button type="button" data-min="240">4 h</button>
-        <button type="button" data-min="480">8 h</button>
+      <div id="homeView">
+        <form id="searchForm" class="search" autocomplete="off" role="search">
+          <i data-ic="search" class="mag"></i>
+          <input id="q" type="search" placeholder="Vart ska du?" enterkeyhint="search" aria-label="Vart ska du?" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120">
+          <button type="button" class="round mic" id="micBtn" aria-label="Säg adressen" hidden><i data-ic="mic"></i></button>
+          <button type="submit" class="sr-only" tabindex="-1">Sök</button>
+        </form>
+        <ul id="suggestions" class="sugs" hidden role="listbox" aria-label="Förslag"></ul>
+        <div id="homeExtras">
+          <div id="parkedCard" class="parked" hidden></div>
+          <button class="btn btn--primary btn--wide" id="hereBtn" type="button"><i data-ic="here"></i>Parkera här</button>
+          <div data-peek-end></div>
+          <div id="homeList" class="grp"></div>
+        </div>
       </div>
-    </div>
-    <div class="dur">
-      <span>Jag kommer</span>
-      <div class="chips" id="arriveBar" role="radiogroup" aria-label="Ankomst">
-        <button type="button" data-in="0">Nu</button>
-        <button type="button" data-in="30">Om 30 min</button>
-        <button type="button" data-in="60">Om 1 h</button>
-        <span class="pickwrap">
-          <button type="button" data-in="pick" id="arrivePickBtn">Välj tid…</button>
-          <input type="datetime-local" id="arrivePick" aria-label="Välj ankomsttid">
-        </span>
-      </div>
-    </div>
 
-    <div id="peekEnd"></div>
-    <p id="status" class="status" role="status" hidden></p>
+      <p id="status" class="status" role="status" hidden></p>
 
-    <section id="results" hidden>
-      <div class="dest-row"><h2 class="dest" id="destLabel"></h2><button type="button" class="fav-btn" id="favBtn" aria-label="Spara som kundadress" aria-pressed="false">☆</button><button type="button" class="close-x" id="clearDest" aria-label="Rensa sökningen">✕</button></div>
-      <p class="coverage" id="coverage" hidden>
-        <b>Begränsad data här.</b> Utanför Göteborg finns ingen öppen kommunal parkeringsdata. Platserna kommer från OpenStreetMap och en egen lista över större anläggningar, så priser och regler kan saknas. Kontrollera alltid skyltarna.
-      </p>
-      <div class="pay-reminder" id="payReminder" hidden role="alert"></div>
-      <div class="options" id="options"></div>
+      <section id="results" hidden>
+        <div class="dest" id="destRow">
+          <h2 id="destLabel"></h2>
+          <button type="button" class="round" id="favBtn" aria-label="Spara som kund" aria-pressed="false"><i data-ic="star"></i></button>
+          <button type="button" class="round" id="clearDest" aria-label="Stäng"><i data-ic="close"></i></button>
+        </div>
+        <p class="when" id="destWhen" hidden></p>
+        <div class="chips" id="durBar" role="radiogroup" aria-label="Hur länge stannar du?">
+          <button type="button" class="chip" data-min="30">30 min</button>
+          <button type="button" class="chip" data-min="60">1 h</button>
+          <button type="button" class="chip" data-min="120">2 h</button>
+          <button type="button" class="chip" data-min="240">4 h</button>
+          <button type="button" class="chip" data-min="480">8 h</button>
+          <button type="button" class="chip chip--auto" id="arriveChip" aria-label="När kommer du?">Nu</button>
+        </div>
+        <div data-peek-end class="results-peek"></div>
+        <div class="msg msg--info" id="coverage" hidden>
+          <span class="round"><i data-ic="map"></i></span>
+          <div class="grow"><b>Begränsad data här</b><p>Utanför Göteborg och kranskommunerna kan priser och regler saknas. Skylten på plats gäller alltid.</p></div>
+        </div>
+        <div class="msg msg--warn" id="payReminder" hidden role="alert"></div>
 
+        <div id="answersView">
+          <div class="answers" id="options"></div>
+          <div data-half-end></div>
+          <button type="button" class="btn btn--quiet btn--wide more-btn" id="moreBtn"><span id="moreLabel">Fler parkeringar</span><i data-ic="chev"></i></button>
+        </div>
 
-      <div class="more">
-        <h3>Fler parkeringar</h3>
-        <div class="filters">
-          <label class="slider">
-            <span>Max gångavstånd: <b id="distVal">800 m</b></span>
-            <input type="range" id="maxDist" min="200" max="2000" step="100" value="800">
-          </label>
-          <div class="seg" role="radiogroup" aria-label="Avgift">
-            <button type="button" data-fee="all" class="on">Alla</button>
+        <div id="listView" hidden>
+          <div class="headrow">
+            <h2 class="sheet-title">Fler parkeringar</h2>
+            <button type="button" class="btn btn--quiet btn--sm" id="filterBtn">Filter</button>
+            <button type="button" class="round" id="closeList" aria-label="Tillbaka till svaren"><i data-ic="close"></i></button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Avgift" id="feeSeg">
+            <button type="button" data-fee="all">Alla</button>
             <button type="button" data-fee="free">Gratis</button>
             <button type="button" data-fee="paid">Avgift</button>
           </div>
-          <div class="seg seg2" role="radiogroup" aria-label="Sortera">
+          <div class="seg" role="radiogroup" aria-label="Sortera" id="sortSeg">
             <button type="button" data-sort="near">Närmast</button>
             <button type="button" data-sort="price">Billigast</button>
           </div>
-          <label class="toggle"><input type="checkbox" id="onlyFits"> Visa bara platser där jag får stå så länge <span id="hiddenCount"></span></label>
-          <label class="toggle"><input type="checkbox" id="prh"> ♿ Jag har parkeringstillstånd för rörelsehindrade</label>
-          <label class="toggle"><input type="checkbox" id="needCharge"> ⚡ Jag behöver ladda – visa bara platser med laddare</label>
+          <ul id="list" class="card rows"></ul>
+          <p class="note" id="hiddenNote" hidden></p>
+          <div id="coverNote"></div>
         </div>
-        <ul id="list" class="list"></ul>
+      </section>
+
+      <footer class="foot">
+        Karta: <a href="https://openfreemap.org">OpenFreeMap</a>. Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsgivare<span id="gbgCredit" hidden>, Göteborgs Stad</span><span id="nobilCredit" hidden>, laddplatser: <a href="https://nobil.no">NOBIL by Enova</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.sv">CC BY 4.0</a>, bearbetad av Framme)</span>.
+        Skylten på plats gäller alltid.
+      </footer>
+    </div>
+  </section>
+
+  <!-- ===================== Jobb ===================== -->
+  <section class="page" id="viewJobs" hidden aria-label="Jobb">
+    <h1 class="title">Jobb</h1>
+    <div class="seg" role="tablist" id="jobsSeg">
+      <button type="button" data-tab="favs">Kunder</button>
+      <button type="button" data-tab="trips">Mina parkeringar</button>
+    </div>
+
+    <div id="logFavs" class="col">
+      <div class="search search--sm">
+        <i data-ic="search" class="mag"></i>
+        <input id="favSearch" type="search" placeholder="Sök kund" aria-label="Sök kund" autocomplete="off" maxlength="60">
       </div>
+      <ul class="card rows" id="favList"></ul>
+      <div class="msg" id="favEmpty" hidden>
+        <span class="round"><i data-ic="star"></i></span>
+        <div class="grow"><b>Inga sparade kunder än</b><p>Sök kundens adress och tryck på stjärnan. Sparade kunder visas först på kartan och när du söker.</p></div>
+      </div>
+      <button type="button" class="btn btn--primary btn--wide" id="addFav"><i data-ic="plus"></i>Spara ny kund</button>
+      <button type="button" class="link link--big" id="editFavs">Ändra namn eller ta bort</button>
+    </div>
+
+    <div id="logTrips" class="col" hidden>
+      <div class="seg" role="radiogroup" aria-label="Period" id="logPeriod">
+        <button type="button" data-v="month">Denna månad</button>
+        <button type="button" data-v="last">Förra</button>
+        <button type="button" data-v="all">Allt</button>
+      </div>
+      <div class="card stat-card" id="logSumCard" hidden>
+        <span class="caption-up" id="logSumTitle"></span>
+        <b class="figure" id="logSumKr"></b>
+        <span class="note" id="logSum"></span>
+      </div>
+      <div id="logList" class="col"></div>
+      <div class="msg" id="logEmpty" hidden>
+        <span class="round"><i data-ic="doc"></i></span>
+        <div class="grow"><b>Inga parkeringar här än</b><p>När du trycker Kör eller Betala hamnar parkeringen här. Skriv kund eller jobb på raden, så kan du exportera underlaget till fakturan.</p></div>
+      </div>
+      <div class="two">
+        <button type="button" class="btn btn--quiet" id="logCsv">Excel-fil</button>
+        <button type="button" class="btn btn--quiet" id="logPrint">PDF</button>
+      </div>
+      <p class="note">Loggen sparas bara i den här telefonen. Priset är Frammes uppskattning, kvittot finns i betalappen.</p>
+      <p class="note"><a href="rapport.html" target="_blank" rel="noopener">Flera förare? Gör en samlad rapport för företaget</a></p>
+    </div>
+  </section>
+
+  <!-- ===================== Företaget (bara admin) ===================== -->
+  <section class="page" id="viewCompany" hidden aria-label="Företaget">
+    <section id="biz" class="biz-page">
+      <div class="biz-head">
+        <h1 class="title">Företaget</h1>
+        <button type="button" class="round" id="bizClose" aria-label="Till kartan"><i data-ic="close"></i></button>
+      </div>
+      <div class="seg btabs" role="tablist" hidden>
+        <button type="button" data-v="home">Kunder</button>
+        <button type="button" data-v="log">Loggbok</button>
+        <button type="button" data-v="settings">Inställningar</button>
+      </div>
+      <p class="biz-status" id="bizStatus" role="status"></p>
+      <div class="biz-body" id="bizBody"></div>
     </section>
+  </section>
 
-    <footer class="foot">
-      Karta: <a href="https://openfreemap.org">OpenFreeMap</a>. Data: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsgivare<span id="gbgCredit" hidden>, Göteborgs Stad</span><span id="nobilCredit" hidden>, laddplatser: <a href="https://nobil.no">NOBIL by Enova</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.sv">CC BY 4.0</a>, bearbetad av Parkera)</span>.
-      Parkera beta – kontrollera alltid skyltarna på plats. <button type="button" class="link" id="aboutLink">Om Parkera</button>
-    </footer>
+  <!-- ===================== Inställningar ===================== -->
+  <section class="page" id="viewSettings" hidden aria-label="Inställningar">
+    <h1 class="title">Inställningar</h1>
+
+    <div class="grp">
+      <span class="sec">Konto</span>
+      <div class="card"><div class="srow"><div class="grow"><span id="licCompany">Framme</span><span class="sub" id="licensee">Kontrollerar licensen…</span></div></div></div>
+    </div>
+
+    <div class="grp">
+      <span class="sec">Kartapp</span>
+      <div class="seg" role="radiogroup" aria-label="Kartapp" id="navSeg">
+        <button type="button" data-v="apple">Apple Kartor</button>
+        <button type="button" data-v="google">Google Maps</button>
+        <button type="button" data-v="waze">Waze</button>
+      </div>
+      <p class="note">Varje Kör-knapp öppnar den här appen.</p>
+    </div>
+
+    <div class="grp">
+      <span class="sec">Betalning</span>
+      <div class="card">
+        <label class="srow"><span class="grow">Förval</span>
+          <select id="payApp" class="val-select">
+            <option value="parkster">Parkster</option>
+            <option value="easypark">EasyPark</option>
+            <option value="pgbgShortcut">Parkering Göteborg (genväg)</option>
+            <option value="pgbg">Parkering Göteborg</option>
+          </select>
+          <i data-ic="chev" class="sm"></i>
+        </label>
+        <label class="srow"><span class="grow">Påminn om att betala<span class="sub">Om du går från en betalparkering utan att ha tryckt Betala</span></span><input type="checkbox" class="tgl" role="switch" id="payReminderOpt"></label>
+      </div>
+      <p class="note">Framme öppnar appen som gäller på platsen. Om flera fungerar används ditt förval.</p>
+      <details class="howto" id="shortcutHowto" hidden>
+        <summary>Engångsinställning: öppna Parkering Göteborg direkt</summary>
+        <ol>
+          <li>Öppna appen <b>Genvägar</b> på iPhone och tryck <b>+</b>.</li>
+          <li>Tryck <b>Lägg till åtgärd</b>, sök <b>Öppna app</b> och välj den.</li>
+          <li>Tryck på det blå ordet <b>App</b> och välj <b>Parkering Göteborg</b>.</li>
+          <li>Tryck på namnet överst och döp genvägen till exakt <b>Betala parkering</b>. Tryck <b>Klar</b>.</li>
+        </ol>
+        <p class="note">Betala kopierar zonkoden och startar genvägen, som öppnar appen. Första gången frågar iPhone om lov. Välj Tillåt alltid.</p>
+      </details>
+    </div>
+
+    <div class="grp">
+      <span class="sec">Fordon</span>
+      <div class="card">
+        <label class="srow"><span class="grow">Elbil<span class="sub">Visa bara platser med laddare</span></span><input type="checkbox" class="tgl" role="switch" id="setCharge"></label>
+        <label class="srow"><span class="grow">Tillstånd för rörelsehindrade<span class="sub">Visa platserna och räkna med tillståndets regler</span></span><input type="checkbox" class="tgl" role="switch" id="setPrh"></label>
+      </div>
+    </div>
+
+    <div class="grp">
+      <span class="sec">Sökradie runt adressen</span>
+      <div class="seg" role="radiogroup" aria-label="Sökradie" id="radiusSeg">
+        <button type="button" data-v="1000">1 km</button>
+        <button type="button" data-v="1500">1,5 km</button>
+        <button type="button" data-v="2500">2,5 km</button>
+      </div>
+    </div>
+
+    <div class="grp">
+      <span class="sec">Utseende</span>
+      <div class="seg" role="radiogroup" aria-label="Utseende" id="themeSeg">
+        <button type="button" data-v="auto">Följ telefonen</button>
+        <button type="button" data-v="light">Dag</button>
+        <button type="button" data-v="dark">Natt</button>
+      </div>
+    </div>
+
+    <div class="grp">
+      <span class="sec">App</span>
+      <div class="card">
+        <button type="button" class="srow" id="shareBtn"><span class="grow">Dela länk till Framme<span class="sub" id="shareState">Den som saknar licens får frågan om en inbjudan.</span></span><i data-ic="share" class="sm"></i></button>
+        <button type="button" class="srow" id="replayIntro"><span class="grow">Visa introduktionen</span><i data-ic="chev" class="sm"></i></button>
+        <a class="srow" href="https://github.com/EliasSahli/parkera/issues/new" target="_blank" rel="noopener"><span class="grow">Rapportera fel eller föreslå något</span><i data-ic="chev" class="sm"></i></a>
+      </div>
+      <p class="note" id="gbgState">Göteborgs data uppdateras varje natt.</p>
+    </div>
+
+    <div class="grp about" id="about">
+      <span class="sec">Om Framme</span>
+      <div class="card prose">
+        <p>Framme ger dig rätt parkering vid varje adress: till adressen, närmaste gratis och närmaste p-plats, med pris för hela tiden du stannar. Appen läser skyltreglerna åt dig och startar navigering och betalning.</p>
+        <p><b>Integritet:</b> inga konton och ingen spårning av dig. Inställningar och senaste sökningar sparas bara i telefonen. Framme räknar anonymt hur många sökningar och knapptryck som görs per företag, utan position, namn eller annan personuppgift. Det du skriver i sökfältet skickas till OpenStreetMaps adressökning för att ge förslag.</p>
+        <p><b>Data:</b> Göteborgs Stad (uppdateras varje natt), OpenStreetMap, NOBIL by Enova (laddplatser, CC BY 4.0), Apcoa, Aimo Park och handplockade anläggningar i kranskommunerna. Skylten på plats gäller alltid.</p>
+        <p class="note"><span id="appVersion"></span></p>
+      </div>
     </div>
   </section>
 
-  <div class="lock" id="lock" hidden role="dialog" aria-label="Licens">
-    <div class="lock-card">
-      <div class="logo big">P</div>
-      <h2 id="lockTitle">Parkera för företag</h2>
-      <p id="lockMsg">Kontrollerar licensen…</p>
-      <form id="lockForm" class="lock-form" hidden>
-        <input id="lockCode" type="text" placeholder="Klistra in din inbjudningslänk eller kod" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300">
-        <button type="submit" class="primary wide">Fortsätt</button>
-      </form>
-      <button type="button" id="lockDemo" class="secondary wide lock-demo" hidden>Prova direkt i ett dygn</button>
-      <p class="hint"><a href="foretag.html">Vad är Parkera? Testa gratis för ert företag</a></p>
-    </div>
-  </div>
+  <!-- ===================== Flikar ===================== -->
+  <nav class="tabbar" id="tabbar" aria-label="Flikar">
+    <span class="tab-ind" aria-hidden="true"></span>
+    <button type="button" class="tab" data-view="map" aria-current="page"><i data-ic="map"></i><span>Karta</span></button>
+    <button type="button" class="tab" data-view="jobs"><i data-ic="jobs"></i><span>Jobb</span></button>
+    <button type="button" class="tab" data-view="company" id="bizBtn" hidden><i data-ic="case"></i><span>Företaget</span></button>
+    <button type="button" class="tab" data-view="settings" id="settingsBtn"><i data-ic="gear"></i><span>Inställningar</span></button>
+  </nav>
 
-  <a class="demo-bar" id="demoBar" href="foretag.html#testa" hidden>Demo · <span id="demoLeft"></span> · <b><span class="wide-only">Beställ testvecka</span><span class="narrow-only">Testvecka</span></b></a>
-
-  <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Parkera">
-    <div class="intro-card">
-      <div class="intro-pages" id="introPages">
-        <section class="ip" aria-label="Välkommen">
-          <div class="logo big">P</div>
-          <h2>Välkommen till Parkera</h2>
-          <p class="lead">Parkeringar i hela Göteborg med kranskommuner – med regler och priser uträknade åt dig.</p>
-          <div class="bigstats">
-            <div><b id="stPlaces">–</b><span>parkeringar</span></div>
-            <div><b id="stSpaces">–</b><span>bilplatser, ungefär</span></div>
-          </div>
-          <p class="hint" id="stNote">Uppdateras varje natt.</p>
-        </section>
-        <section class="ip" aria-label="Tre val">
-          <h2>Skriv vart du ska</h2>
-          <p class="lead">Du får tre val direkt: köra ända fram, närmaste parkering eller närmaste gratis.</p>
-          <p class="ex-title">Exempel: <b id="ex1Name">Liseberg</b> · en vardag kl 14 · 2 h</p>
-          <div class="ex" id="ex1"><p class="hint">Räknar…</p></div>
-        </section>
-        <section class="ip" aria-label="Parkeringstid">
-          <h2>Säg hur länge du stannar</h2>
-          <p class="lead">Parkera läser skyltreglerna, räknar ut priset och döljer platser där du inte får stå så länge.</p>
-          <p class="ex-title">Exempel: <b id="ex2Name">Götaplatsen</b> · en vardag kl 14</p>
-          <div class="ex" id="ex2"><p class="hint">Räknar…</p></div>
-        </section>
-        <section class="ip" aria-label="Kör och betala">
-          <h2>Tryck Kör – och Betala</h2>
-          <p class="lead"><b>Kör</b> öppnar Apple Kartor eller Google Maps. <b>Betala</b> öppnar din parkeringsapp med rätt zonkod, så slipper du leta efter skylten.</p>
-          <p class="ex-title">Exempel: <b id="ex3Name">Järntorget</b></p>
-          <div class="ex" id="ex3"><p class="hint">Räknar…</p></div>
-        </section>
-        <section class="ip" aria-label="Fler funktioner">
-          <h2>Fler smarta val</h2>
-          <ul class="feats">
-            <li><span class="fi">➤</span><span><b>Parkera här</b> – hittar parkering där du står just nu.</span></li>
-            <li><span class="fi">⚡</span><span><b>Ladda elbilen</b> – visar bara platser med laddare. <span id="ex4"></span></span></li>
-            <li><span class="fi">♿</span><span><b>Tillstånd för rörelsehindrade</b> – visar platserna för rörelsehindrade och räknar med tillståndets regler.</span></li>
-            <li><span class="fi">🚆</span><span><b>Pendelparkeringar</b> – märkta så att du ser dem direkt.</span></li>
-            <li><span class="fi">🕘</span><span><b>Jag kommer senare</b> – välj ankomsttid så räknas reglerna för då.</span></li>
-          </ul>
-          <p class="hint">Grönt = gratis, gult = avgift, grått = passar inte. Kontrollera alltid skyltarna på plats.</p>
-        </section>
-      </div>
-      <div class="intro-nav">
-        <button type="button" class="ghost" id="introBack">Tillbaka</button>
-        <div class="dots" id="introDots" aria-hidden="true"></div>
-        <button type="button" class="primary" id="introNext">Nästa</button>
-      </div>
-      <button type="button" class="link skip" id="introDone">Hoppa över</button>
-    </div>
-  </div>
-
+  <!-- ===================== Ark ===================== -->
   <div class="sheet-bg" id="sheetBg" hidden></div>
-  <section class="sheet" id="settings" hidden aria-label="Inställningar">
-    <h2>Inställningar</h2>
-    <label>Navigera med
-      <select id="navApp">
-        <option value="apple">Apple Kartor</option>
-        <option value="google">Google Maps</option>
-        <option value="waze">Waze</option>
-      </select>
-    </label>
-    <label>Betala med
-      <select id="payApp">
-        <option value="pgbgShortcut">Parkering Göteborg (via Genväg, iPhone)</option>
-        <option value="parkster">Parkster (öppnas direkt)</option>
-        <option value="easypark">EasyPark (öppnas direkt)</option>
-        <option value="pgbg">Parkering Göteborg (via App Store)</option>
-      </select>
-    </label>
-    <details class="howto" id="shortcutHowto">
-      <summary>Engångsinställning: öppna Parkering Göteborg direkt</summary>
-      <ol>
-        <li>Öppna appen <b>Genvägar</b> på iPhone och tryck <b>+</b>.</li>
-        <li>Tryck <b>Lägg till åtgärd</b>, sök <b>Öppna app</b> och välj den.</li>
-        <li>Tryck på det blå ordet <b>App</b> och välj <b>Parkering Göteborg</b>.</li>
-        <li>Tryck på namnet överst och döp genvägen till exakt <b>Betala parkering</b>. Tryck <b>Klar</b>.</li>
-      </ol>
-      <p class="hint">Betala-knappen kopierar zonkoden och startar genvägen, som öppnar appen. Första gången frågar iPhone om tillåtelse – välj Tillåt alltid.</p>
-    </details>
-    <label class="toggle"><input type="checkbox" id="payReminderOpt"> Påminn mig om att betala<small>När du kört till en betalparkering och går därifrån utan att ha tryckt Betala. Fungerar medan Parkera är öppen i bakgrunden.</small></label>
-    <label>Sökradie runt målet
-      <select id="radius">
-        <option value="1000">1 km</option>
-        <option value="1500">1,5 km</option>
-        <option value="2500">2,5 km</option>
-      </select>
-    </label>
-    <div class="share">
-      <b>Dela Parkera</b>
-      <button type="button" class="ghost wide" id="shareBtn">Dela länk till appen</button>
-      <p class="hint" id="shareState"></p>
-    </div>
-    <p class="hint" id="gbgState">Göteborgs data uppdateras varje natt.</p>
-    <p class="hint licensee" id="licensee"></p>
-    <div class="about">
-      <h3>Om Parkera</h3>
-      <p>Skriv vart du ska och få tre val direkt: kör ända fram, närmaste parkering eller närmaste gratisparkering. Appen läser skyltreglerna åt dig, räknar ut vad det kostar för den tid du stannar och startar navigering och betalning.</p>
-      <p><b>Integritet:</b> inga konton och ingen spårning av dig. Dina inställningar och senaste sökningar sparas bara i telefonen. Parkera räknar anonymt hur många sökningar och knapptryck som görs per företag – utan position, namn eller annan personuppgift. Det du skriver i sökfältet skickas till OpenStreetMaps adressökning för att ge förslag.</p>
-      <p><b>Data:</b> Göteborgs Stad (uppdateras varje natt), OpenStreetMap, NOBIL by Enova (laddplatser, CC BY 4.0) och handplockade anläggningar i kranskommunerna. Kontrollera alltid skyltarna på plats – appen kan ha fel.</p>
-      <p class="hint"><span id="appVersion"></span> · <a href="https://github.com/EliasSahli/parkera/issues/new" target="_blank" rel="noopener">Rapportera fel eller föreslå något</a> · <button type="button" class="link" id="replayIntro">Visa introduktionen</button></p>
-    </div>
-    <button class="primary wide" id="closeSettings" type="button">Klar</button>
+
+  <section class="sheet" id="detailSheet" hidden aria-label="Parkering" role="dialog">
+    <div class="grab"><span></span></div>
+    <div class="sheet-body" id="detailBody"></div>
   </section>
 
-  <section class="sheet biz" id="biz" hidden aria-label="Företaget">
-    <div class="biz-head">
-      <h2>Företaget</h2>
-      <button type="button" class="close-x" id="bizClose" aria-label="Stäng">✕</button>
-    </div>
-    <div class="seg btabs" role="tablist" hidden>
-      <button type="button" data-v="home">Kunder</button>
-      <button type="button" data-v="log">Loggbok</button>
-      <button type="button" data-v="settings">Inställningar</button>
-    </div>
-    <p class="biz-status" id="bizStatus" role="status"></p>
-    <div class="biz-body" id="bizBody"></div>
+  <section class="sheet" id="paySheet" hidden aria-label="Betala parkering" role="dialog">
+    <div class="grab"><span></span></div>
+    <div class="headrow"><h2 class="sheet-title" id="payTitle">Betala</h2><button type="button" class="round" id="closePay" aria-label="Stäng"><i data-ic="close"></i></button></div>
+    <div class="zone" id="payZone"><span>Zonkod</span><b id="payCode">–</b></div>
+    <div class="est" id="payEst"><span id="payEstLabel"></span><b id="payEstKr"></b></div>
+    <p class="note" id="payPrice"></p>
+    <a class="btn btn--primary btn--wide" id="payOpen" href="#">Kopiera kod och öppna Parkster</a>
+    <p class="note center" id="payHow"></p>
+    <button class="btn btn--quiet btn--wide" id="calBtn" type="button"><i data-ic="bell"></i>Påminn 10 min före sluttid</button>
+    <p class="center" id="payOthers"></p>
+    <p class="note center">Kontrollera alltid zonkoden på skylten.</p>
   </section>
 
-  <section class="sheet" id="paySheet" hidden aria-label="Betala parkering">
-    <h2 id="payTitle">Betala parkering</h2>
-    <p class="hint" id="payPrice"></p>
-    <div class="zone">
-      <span>Zonkod</span>
-      <b id="payCode">–</b>
-      <button type="button" class="ghost" id="copyCode">Kopiera</button>
+  <section class="sheet" id="filterSheet" hidden aria-label="Filter" role="dialog">
+    <div class="grab"><span></span></div>
+    <div class="headrow"><h2 class="sheet-title">Filter</h2><button type="button" class="link link--big" id="filterReset">Återställ</button><button type="button" class="round" id="closeFilter" aria-label="Stäng"><i data-ic="close"></i></button></div>
+    <span class="sec">Gångavstånd</span>
+    <div class="seg" role="radiogroup" aria-label="Gångavstånd" id="distSeg">
+      <button type="button" data-v="300">300 m</button>
+      <button type="button" data-v="500">500 m</button>
+      <button type="button" data-v="1000">1 km</button>
+      <button type="button" data-v="2000">2 km</button>
     </div>
-    <a class="go wide" id="payOpen" href="#">Öppna Parkster</a>
-    <button class="ghost wide" id="calBtn" type="button">⏰ Påminn i kalendern när tiden går ut</button>
-    <p class="hint" id="payHow">Zonkoden kopieras när du trycker. Klistra in den i appens sökfält. Kontrollera alltid zonkoden på skylten.</p>
-    <p class="hint other" id="payOthers"></p>
-    <button class="primary wide" id="closePay" type="button">Stäng</button>
+    <div class="card">
+      <label class="srow"><span class="grow">Bara där jag får stå hela tiden<span class="sub" id="hiddenCount"></span></span><input type="checkbox" class="tgl" role="switch" id="onlyFits"></label>
+      <label class="srow"><span class="grow">Plats för rörelsehindrade</span><input type="checkbox" class="tgl" role="switch" id="prh"></label>
+      <label class="srow"><span class="grow">Laddplats</span><input type="checkbox" class="tgl" role="switch" id="needCharge"></label>
+    </div>
+    <span class="sec">Pris för tiden du stannar</span>
+    <div class="seg" role="radiogroup" aria-label="Pris" id="priceSeg">
+      <button type="button" data-v="0">Alla</button>
+      <button type="button" data-v="50">Under 50 kr</button>
+      <button type="button" data-v="100">Under 100 kr</button>
+    </div>
+    <button type="button" class="btn btn--primary btn--wide" id="filterApply">Visa parkeringar</button>
   </section>
 
-  <section class="sheet log" id="logSheet" hidden aria-label="Parkeringslogg och kundadresser">
-    <div class="log-head"><h2>Logg</h2><button type="button" class="close-x" id="closeLog" aria-label="Stäng">✕</button></div>
-    <div class="seg log-tabs" role="tablist">
-      <button type="button" role="tab" data-tab="trips" class="on">Parkeringar</button>
-      <button type="button" role="tab" data-tab="favs">Kundadresser</button>
+  <section class="sheet" id="arriveSheet" hidden aria-label="När kommer du?" role="dialog">
+    <div class="grab"><span></span></div>
+    <div class="headrow"><h2 class="sheet-title">När kommer du?</h2><button type="button" class="round" id="closeArrive" aria-label="Stäng"><i data-ic="close"></i></button></div>
+    <p class="note">Reglerna och priset räknas för den tiden.</p>
+    <div class="arrive-opts" id="arriveBar" role="radiogroup" aria-label="Ankomst">
+      <button type="button" class="chip" data-in="0">Nu</button>
+      <button type="button" class="chip" data-in="30">Om 30 min</button>
+      <button type="button" class="chip" data-in="60">Om 1 h</button>
+      <span class="pickwrap chip" id="arrivePickBtn"><span id="arrivePickLabel">Välj tid</span>
+        <input type="datetime-local" id="arrivePick" aria-label="Välj ankomsttid">
+      </span>
     </div>
-    <div id="logTrips">
-      <div class="log-filter">
-        <select id="logPeriod" aria-label="Period">
-          <option value="month">Denna månad</option>
-          <option value="last">Förra månaden</option>
-          <option value="all">Allt</option>
-        </select>
-        <span class="hint" id="logSum"></span>
+  </section>
+
+  <section class="sheet" id="arrivedSheet" hidden aria-label="Framme" role="dialog">
+    <div class="grab"><span></span></div>
+    <div class="sheet-body" id="arrivedBody"></div>
+  </section>
+
+  <!-- ===================== Kom igång (licens) ===================== -->
+  <div class="lock" id="lock" hidden role="dialog" aria-label="Kom igång med Framme">
+    <div class="lock-inner">
+      <i data-mark="56"></i>
+      <h1 class="title" id="lockTitle">Kom igång med Framme</h1>
+      <p class="lead" id="lockMsg">Kontrollerar licensen…</p>
+      <form id="lockForm" class="card opt" hidden>
+        <b>Jag har en inbjudan</b>
+        <small>Öppna länken från din chef, eller klistra in den här.</small>
+        <label class="field"><i data-ic="link"></i><input id="lockCode" type="text" placeholder="Klistra in länk eller kod" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" aria-label="Inbjudningslänk eller kod"></label>
+        <button type="submit" class="btn btn--primary btn--wide">Gå med</button>
+      </form>
+      <div class="card opt" id="lockDemoCard" hidden>
+        <b>Prova i ett dygn</b>
+        <small>Gratis på den här telefonen, utan konto.</small>
+        <button type="button" id="lockDemo" class="btn btn--quiet btn--wide">Starta provdygnet</button>
       </div>
-      <ul class="log-list" id="logList"></ul>
-      <p class="hint" id="logEmpty" hidden>Här hamnar parkeringarna när du trycker <b>Kör</b> eller <b>Betala</b>. Skriv kund eller jobb på raden, så kan du sedan exportera underlaget till fakturan eller reseräkningen.</p>
-      <div class="log-actions">
-        <button type="button" class="primary" id="logCsv">Excel-fil</button>
-        <button type="button" class="ghost" id="logPrint">PDF / skriv ut</button>
+      <a class="card srow buy" href="foretag.html"><span class="grow"><b>Köp till ditt företag</b><span class="sub">Testveckan gäller hela företaget.</span></span><i data-ic="chev" class="sm"></i></a>
+    </div>
+  </div>
+
+  <!-- ===================== Introduktion ===================== -->
+  <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Framme">
+    <div class="intro-top"><button type="button" class="skip" id="introDone">Hoppa över</button></div>
+    <div class="intro-pages" id="introPages">
+      <section class="ip" aria-label="Välkommen">
+        <div class="scene scene--mark"><i data-mark="148"></i></div>
+        <h2 class="title">Välkommen till Framme</h2>
+        <p class="lead">Rätt parkering vid varje adress, med en blick och ett tryck.</p>
+        <div class="bigstats">
+          <div><b id="stPlaces">–</b><span>parkeringar</span></div>
+          <div><b id="stSpaces">–</b><span>bilplatser, ungefär</span></div>
+        </div>
+        <p class="note" id="stNote">Göteborg med kranskommuner. Uppdateras varje natt.</p>
+      </section>
+      <section class="ip" aria-label="Tre svar">
+        <h2 class="title">Tre svar, alltid i samma ordning</h2>
+        <p class="lead">Till adressen, närmaste gratis och närmaste p-plats. Pris och gångtid står störst.</p>
+        <p class="note">Exempel: <b id="ex1Name">Liseberg</b>, en vardag kl 14, 2 h</p>
+        <div class="ex" id="ex1"><p class="note">Räknar…</p></div>
+      </section>
+      <section class="ip" aria-label="Tid">
+        <h2 class="title">Säg hur länge du stannar</h2>
+        <p class="lead">Framme läser skyltreglerna, räknar ut priset och visar bara platser där du får stå så länge.</p>
+        <p class="note">Exempel: <b id="ex2Name">Götaplatsen</b>, en vardag kl 14</p>
+        <div class="ex" id="ex2"><p class="note">Räknar…</p></div>
+      </section>
+      <section class="ip" aria-label="Kör och betala">
+        <h2 class="title">Kör och Betala</h2>
+        <p class="lead"><b>Kör</b> öppnar din kartapp. <b>Betala</b> kopierar zonkoden och öppnar rätt betalapp, så slipper du leta efter skylten.</p>
+        <p class="note">Exempel: <b id="ex3Name">Järntorget</b></p>
+        <div class="ex" id="ex3"><p class="note">Räknar…</p></div>
+      </section>
+      <section class="ip" aria-label="Mer">
+        <h2 class="title">Byggd för dagens jobb</h2>
+        <ul class="feats">
+          <li><span class="round"><i data-ic="star"></i></span><span><b>Sparade kunder</b> ligger först på kartan. Ett tryck, så ser du parkeringen vid nästa jobb.</span></li>
+          <li><span class="round"><i data-ic="here"></i></span><span><b>Parkera här</b> hittar parkering där du står just nu.</span></li>
+          <li><span class="round"><i data-ic="doc"></i></span><span><b>Mina parkeringar</b> blir underlag till fakturan, som Excel-fil eller PDF.</span></li>
+          <li><span class="round"><i data-ic="bolt"></i></span><span><b>Elbil</b> visar platser med laddare. <span id="ex4"></span></span></li>
+        </ul>
+        <p class="note">Grönt och runt är gratis, orange och fyrkantigt kostar. Skylten på plats gäller alltid.</p>
+      </section>
+    </div>
+    <div class="intro-foot">
+      <div class="dots" id="introDots" aria-hidden="true"></div>
+      <div class="two">
+        <button type="button" class="btn btn--quiet" id="introBack">Tillbaka</button>
+        <button type="button" class="btn btn--primary" id="introNext">Nästa</button>
       </div>
-      <p class="hint">Loggen sparas bara i den här telefonen. Priset är Parkeras uppskattning – kvittot finns i betalappen.</p>
-      <p class="hint other"><a href="rapport.html" target="_blank" rel="noopener">Flera förare? Gör en samlad rapport för företaget</a></p>
     </div>
-    <div id="logFavs" hidden>
-      <ul class="log-list" id="favList"></ul>
-      <p class="hint" id="favEmpty" hidden>Sök en kunds adress och tryck <b>☆</b> bredvid målet för att spara den. Sparade adresser visas först när du trycker i sökfältet.</p>
-    </div>
-  </section>
+  </div>
+
   <div id="printArea" class="print-area" aria-hidden="true"></div>
 
   <script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>

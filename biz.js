@@ -1,4 +1,4 @@
-// biz.js – "Företaget": kundregister, betalningar, licenser och loggbok inne i Parkera.
+// biz.js – "Företaget": kundregister, betalningar, licenser och loggbok inne i Framme (ägarens verktyg).
 // Syns bara för en licens med admin-status. Allt låses upp med adminkoden och sparas
 // krypterat i repot (data/crm.enc.json) via GitHub-nyckeln som ligger krypterad i datan.
 import { deriveKey, encryptJson, decryptJson, newSalt, codeProblem } from './vault.js';
@@ -425,14 +425,13 @@ function render() {
   body.scrollTop = 0;
 }
 
+// Företaget är en egen flik (sida), inte ett ark – appen sköter visning och stängning
 export function openBiz() {
   root.hidden = false;
-  document.getElementById('sheetBg').hidden = false;
   render();
 }
 export function closeBiz() {
-  root.hidden = true;
-  document.getElementById('sheetBg').hidden = true;
+  S.sel = null;
 }
 
 export function initBiz() {

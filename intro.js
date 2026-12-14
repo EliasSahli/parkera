@@ -70,7 +70,7 @@ function miniCard(kind, title, name, meta) {
   c.append(t, el('span', 'mk', 'Kör'));
   return c;
 }
-const fail = (box) => { box.replaceChildren(el('p', 'hint', 'Exemplet kunde inte hämtas just nu – men appen fungerar som vanligt.')); };
+const fail = (box) => { box.replaceChildren(el('p', 'hint', 'Exemplet kunde inte hämtas just nu, men appen fungerar som vanligt.')); };
 
 // Sida 2: tre val vid Liseberg
 async function renderThree(box, appId) {
@@ -79,11 +79,11 @@ async function renderThree(box, appId) {
     const dur = 120;
     const list = withEval(all, nextWeekdayAt14(), dur);
     const { nearest, nearestFree, nearestTitle } = pickOptions(list);
-    const meta = (p) => `${formatDistance(p.distance)} · ${walkMinutes(p.distance)} min gång · ${cost(p, dur)}`;
+    const meta = (p) => `${walkMinutes(p.distance)} min att gå, ${cost(p, dur)}`;
     box.replaceChildren(
-      miniCard('dest', 'Till målet', dest.label, 'Kör direkt till adressen'),
-      ...(nearest ? [miniCard('near', nearestTitle, nearest.name, meta(nearest))] : []),
-      ...(nearestFree ? [miniCard('free', 'Närmaste gratis', nearestFree.name, meta(nearestFree))] : []),
+      miniCard('dest', 'Till adressen', dest.label, 'Kör ända fram'),
+      ...(nearestFree ? [miniCard('free', 'Gratis, närmast', nearestFree.name, meta(nearestFree))] : []),
+      ...(nearest ? [miniCard('near', nearestTitle === 'Annan parkering' ? 'Annan p-plats' : 'Närmaste p-plats', nearest.name, meta(nearest))] : []),
     );
   } catch { fail(box); }
 }
@@ -114,7 +114,7 @@ async function renderDurations(box, appId) {
       }));
       table.append(r);
     }
-    box.replaceChildren(table, el('p', 'hint', '✕ = där får du inte stå så länge. Appen visar då en annan plats.'));
+    box.replaceChildren(table, el('p', 'note', '✕ betyder att du inte får stå så länge. Framme visar då en annan plats.'));
   } catch { fail(box); }
 }
 
@@ -130,7 +130,7 @@ async function renderPay(box, appId, payApp) {
     const t = el('div', 'mt');
     t.append(el('small', null, `${formatDistance(p.distance)} · 2 h: ${cost(p, 120)}`), el('b', null, p.name), el('span', null, `Zonkod ${p.payCode}`));
     c.append(t, el('span', 'mk pay', 'Betala'));
-    box.replaceChildren(c, el('p', 'hint', `Betala kopierar zonkoden ${p.payCode} och öppnar ${appName}.`));
+    box.replaceChildren(c, el('p', 'note', `Betala kopierar zonkoden ${p.payCode} och öppnar ${appName}.`));
   } catch { fail(box); }
 }
 
@@ -194,8 +194,10 @@ export function initIntro({ appId = '', payApp = () => 'pgbg', onDone = () => {}
     i = Math.max(0, Math.min(pages.length - 1, k));
     pages.forEach((p, n) => { p.hidden = n !== i; });
     [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
-    back.style.visibility = i === 0 ? 'hidden' : 'visible';
+    back.hidden = i === 0;
+    back.parentElement.classList.toggle('two', i !== 0);
     next.textContent = i === pages.length - 1 ? 'Kom igång' : 'Nästa';
+    root.querySelector('.intro-pages').scrollTop = 0;
     load(i);
     load(i + 1); // hämta nästa exempel i förväg
   };

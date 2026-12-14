@@ -1,12 +1,12 @@
 {
-  "name": "Parkera",
-  "short_name": "Parkera",
-  "description": "Skriv vart du ska – få närmaste parkering och gratisparkering med pris och regler, och kör dit direkt. Göteborg med kranskommuner.",
+  "name": "Framme",
+  "short_name": "Framme",
+  "description": "Rätt parkering vid varje adress. Pris, gångtid och ett tryck för att köra dit. Göteborg med kranskommuner.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f9",
-  "theme_color": "#0f1b2d",
+  "background_color": "#f5f2ed",
+  "theme_color": "#2457e6",
   "lang": "sv",
   "icons": [
     {
@@ -19,6 +19,11 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "icons/framme-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ],
   "id": "./",

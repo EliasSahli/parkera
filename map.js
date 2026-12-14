@@ -1,5 +1,6 @@
-// map.js – kartan (MapLibre GL + OpenFreeMap, färgsatt som Apple Kartor)
-// Visar parkeringsytor som gröna konturer och nålar för varje plats.
+// map.js – kartan (MapLibre GL + OpenFreeMap i Frammes lugna färger)
+// Varje parkering ritas som sin yta (remsa längs gatan eller hela p-ytan) med en markör på.
+// Gratis: rund och "0". Avgift: fyrkantig och "kr". Okänt: fyrkantig och "?". Målet är den gula punkten.
 import { appleStyle, STYLE_URL } from './mapstyle.js';
 import { clusterPins } from './cluster.js';
 
@@ -14,20 +15,22 @@ let onPick = null;
 let insets = () => ({ bottom: 0, left: 0 }); // hur mycket kortet täcker kartan
 let overlayReady = false; // sant när vår datakälla finns i kartan
 
-const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const isDark = () => darkQuery.matches;
+// Ljust/mörkt följer appens tema (theme.js sätter data-theme, även när man valt Dag eller Natt)
+const isDark = () => document.documentElement.dataset.theme === 'dark';
 
 const AREA_SRC = 'parkera-areas';
 
-// Ytornas färg matchar nålen: grönt = gratis, gult = avgift, grått = okänt / passar inte
+// Ytornas färg matchar markören (tokens free, paid, unknown – dag och natt)
 export const AREA_COLORS = {
-  free: '#2fb34f',
-  freeDark: '#3ccf62',
-  paid: '#e8a317',
-  paidDark: '#f0b429',
-  unknown: '#8e95a3',
-  nofit: '#8e95a3',
+  free: '#146c3b',
+  freeDark: '#90d794',
+  paid: '#a2400a',
+  paidDark: '#ff9a5c',
+  unknown: '#5b6272',
+  unknownDark: '#a3abbf',
+  nofit: '#5b6272',
 };
+const WALK_SRC = 'parkera-walk';
 
 async function loadBaseStyle() {
   if (baseStyle) return baseStyle;
@@ -43,7 +46,7 @@ function addOverlayLayers() {
   const color = ['match', ['get', 'cls'],
     'free', dark ? AREA_COLORS.freeDark : AREA_COLORS.free,
     'paid', dark ? AREA_COLORS.paidDark : AREA_COLORS.paid,
-    AREA_COLORS.nofit];
+    dark ? AREA_COLORS.unknownDark : AREA_COLORS.unknown];
   map.addSource(AREA_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   // Fyllning för ytor (parkeringsplatser, p-hus)
   map.addLayer({
@@ -53,7 +56,7 @@ function addOverlayLayers() {
     filter: ['in', ['geometry-type'], ['literal', ['Polygon', 'MultiPolygon']]],
     paint: {
       'fill-color': color,
-      'fill-opacity': ['case', ['==', ['get', 'est'], true], 0.1, ['==', ['get', 'fits'], true], 0.22, 0.12],
+      'fill-opacity': ['case', ['==', ['get', 'focus'], true], 0.38, ['==', ['get', 'est'], true], 0.12, ['==', ['get', 'fits'], true], 0.22, 0.12],
     },
   });
   // Uppskattad yta (ingen källa har formen) – streckad kontur
@@ -85,9 +88,18 @@ function addOverlayLayers() {
     layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: {
       'line-color': color,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 16, 6, 19, 14],
-      'line-opacity': ['case', ['==', ['get', 'focus'], true], 0.8, ['==', ['get', 'fits'], true], 0.55, 0.3],
+      'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2, 16, ['case', ['get', 'focus'], 9, 6], 19, ['case', ['get', 'focus'], 18, 14]],
+      'line-opacity': ['case', ['==', ['get', 'focus'], true], 0.9, ['==', ['get', 'fits'], true], 0.6, 0.3],
     },
+  });
+  // Gångvägen mellan parkeringen och adressen: prickad linje som slutar i den gula punkten
+  map.addSource(WALK_SRC, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'parkera-walk',
+    type: 'line',
+    source: WALK_SRC,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': dark ? '#f4f5f8' : '#171a23', 'line-width': 4.5, 'line-dasharray': [0, 2.2] },
   });
   overlayReady = true;
   for (const id of ['parkera-fill', 'parkera-strip']) {
@@ -123,8 +135,8 @@ export function initMap(container, { onSelect, getInsets } = {}) {
       resolve(map);
       if (pending) { const p = pending; pending = null; updateMap(p); }
     });
-    // Följ telefonens ljust/mörkt läge
-    darkQuery.addEventListener('change', () => {
+    // Följ appens ljust/mörkt läge
+    document.addEventListener('themechange', () => {
       overlayReady = false;
       map.setStyle(appleStyle(baseStyle, isDark()));
       map.once('styledata', () => {
@@ -138,13 +150,17 @@ export function initMap(container, { onSelect, getInsets } = {}) {
 
 let lastData = null;
 
-// MapLibre styr ytterelementets transform (positionen), så droppformen roteras på ett inre element
-function pinEl(cls, text, title) {
+// Markör: form och text skiljer gratis (rund, 0) från avgift (fyrkant, kr) – inte bara färgen.
+// De två föreslagna platserna får en prisbubbla.
+function pinEl({ cls, label, bubble, focus, sel }, title) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `mpin-wrap ${cls.includes('focus') ? 'focus' : ''}`;
+  el.className = `mk mk--${cls}${focus ? ' focus' : ''}${sel ? ' sel' : ''}`;
   el.setAttribute('aria-label', title);
-  el.innerHTML = `<div class="mpin ${cls}"><span>${text}</span></div>`;
+  const b = document.createElement('span');
+  b.className = bubble ? 'mk-bubble' : 'mk-pin';
+  b.textContent = bubble || label;
+  el.append(b);
   return el;
 }
 
@@ -165,6 +181,11 @@ export function updateMap(data) {
       .filter((g) => g.type !== 'Point')
       .map((g) => ({ type: 'Feature', geometry: g, properties: { id: p.id, fits, cls, focus: Boolean(focus), est: Boolean(p.geomEst) } })));
   map.getSource(AREA_SRC).setData({ type: 'FeatureCollection', features });
+  // Gångväg från de föreslagna platserna till adressen
+  const walks = dest.isHere ? [] : parkings.filter(({ focus }) => focus).map(({ p }) => ({
+    type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[p.lon, p.lat], [dest.lon, dest.lat]] },
+  }));
+  map.getSource(WALK_SRC)?.setData({ type: 'FeatureCollection', features: walks });
 
   drawPins(data);
 
@@ -173,7 +194,7 @@ export function updateMap(data) {
   const del = document.createElement('div');
   del.className = 'mdest-wrap';
   del.innerHTML = `<div class="${dest.isHere ? 'mdot' : 'mdest'}"></div>`;
-  destMarker = new maplibregl.Marker({ element: del, anchor: dest.isHere ? 'center' : 'bottom' })
+  destMarker = new maplibregl.Marker({ element: del, anchor: 'center' })
     .setLngLat([dest.lon, dest.lat]).addTo(map);
 
   // Zooma in på målet och förslagen
@@ -200,7 +221,7 @@ export function focusOn(lon, lat, zoom) {
 
 // Nålar, med täta nålar ihopslagna till en grupp som visar antalet
 function drawPins(data) {
-  const { parkings, popupHtml } = data;
+  const { parkings } = data;
   markers.forEach((m) => m.remove());
   byId = new Map();
   const itemById = new Map(parkings.map((x) => [x.p.id, x]));
@@ -212,11 +233,12 @@ function drawPins(data) {
   const groups = map.getZoom() >= 17 ? pins.map((q) => ({ ids: [q.id], single: true })) : clusterPins(pins, 38);
   markers = groups.map((g) => {
     if (g.single) {
-      const { p, cls, label, focus } = itemById.get(g.ids[0]);
-      const el = pinEl(`${cls}${focus ? ' focus' : ''}`, label, p.name);
-      const mk = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+      const item = itemById.get(g.ids[0]);
+      const { p } = item;
+      const el = pinEl({ ...item, sel: p.id === selectedId }, p.name);
+      el.addEventListener('click', (e) => { e.stopPropagation(); if (onPick) onPick(p.id); });
+      const mk = new maplibregl.Marker({ element: el, anchor: 'center' })
         .setLngLat([p.lon, p.lat])
-        .setPopup(new maplibregl.Popup({ offset: 30, closeButton: false, maxWidth: '260px' }).setHTML(popupHtml(p)))
         .addTo(map);
       byId.set(p.id, mk);
       return mk;
@@ -224,7 +246,7 @@ function drawPins(data) {
     const members = g.ids.map((id) => itemById.get(id).p);
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = `mcluster ${g.cls}`;
+    el.className = 'mcluster';
     el.textContent = String(members.length);
     el.setAttribute('aria-label', `${members.length} parkeringar – zooma in`);
     el.addEventListener('click', (e) => {
@@ -249,22 +271,30 @@ export function clearMap() {
   byId = new Map();
   destMarker?.remove();
   destMarker = null;
+  selectedId = null;
   if (map && overlayReady && map.getSource(AREA_SRC)) map.getSource(AREA_SRC).setData({ type: 'FeatureCollection', features: [] });
+  if (map && overlayReady && map.getSource(WALK_SRC)) map.getSource(WALK_SRC).setData({ type: 'FeatureCollection', features: [] });
 }
 
-export function openPopupFor(id) {
-  const item = lastData?.parkings.find(({ p }) => p.id === id);
-  if (!item || !map) return;
-  markers.forEach((m) => m.getPopup()?.isOpen() && m.togglePopup());
-  // Flytta/zooma först – nålarna ritas om när zoomen ändras – och öppna rutan när kartan stannat
-  let done = false;
-  const open = () => {
-    if (done) return;
-    done = true;
-    const mk = byId.get(id);
-    if (mk && !mk.getPopup()?.isOpen()) mk.togglePopup();
-  };
-  map.once('moveend', () => setTimeout(open, 30));
-  setTimeout(open, 900); // om kartan inte behövde röra sig
-  focusOn(item.p.lon, item.p.lat, Math.max(map.getZoom(), 17.2));
+// Markera en plats (detaljarket är öppet) och flytta kartan dit
+let selectedId = null;
+export function selectPlace(id, { move = true } = {}) {
+  selectedId = id;
+  if (!map || !lastData) return;
+  drawPins(lastData);
+  const item = id && lastData.parkings.find(({ p }) => p.id === id);
+  if (item && move) focusOn(item.p.lon, item.p.lat, Math.max(map.getZoom(), 16.5));
+}
+export const openPopupFor = (id) => selectPlace(id);
+
+// Min position (blå prick) – utan att söka
+let meMarker = null;
+export function showMe(lon, lat) {
+  if (!map) return;
+  meMarker?.remove();
+  const el = document.createElement('div');
+  el.className = 'mme';
+  meMarker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([lon, lat]).addTo(map);
+  const ins = insets();
+  map.easeTo({ center: [lon, lat], zoom: Math.max(map.getZoom(), 15.5), duration: 600, padding: { top: 0, bottom: ins.bottom, left: ins.left, right: 0 } });
 }

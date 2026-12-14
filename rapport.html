@@ -5,18 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0a84ff">
+  <link rel="icon" href="icons/framme-mark.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icon-192.png">
-  <title>Parkera – samlad rapport för företaget</title>
+  <title>Framme – samlad rapport för företaget</title>
   <style>
-    :root { --ink: #1d1d1f; --muted: #6e6e73; --bg: #fff; --soft: #f5f5f7; --go: #0a84ff; --green: #248a3d; --line: rgba(0,0,0,.1);
-      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    @font-face { font-family: "Figtree"; src: url("fonts/Figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+    :root { --ink: #1d1d1f; --muted: #6e6e73; --bg: #fff; --soft: #f5f5f7; --go: #2457e6; --green: #248a3d; --line: rgba(0,0,0,.1);
+      --font: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --muted: #a1a1a6; --bg: #000; --soft: #161617; --line: rgba(255,255,255,.14); --green: #30d158; } }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.5 var(--font); color: var(--ink); background: var(--bg); }
     .wrap { max-width: 960px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 20px 60px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
     .brand a { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 10px; }
-    .logo { width: 32px; height: 32px; border-radius: 9px; background: var(--go); color: #fff; display: grid; place-items: center; font-weight: 800; }
+    .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
     h1 { font-size: clamp(26px, 5vw, 36px); margin: 28px 0 8px; letter-spacing: -.01em; }
     h2 { font-size: 20px; margin: 30px 0 10px; }
     p.lead, .hint { color: var(--muted); }
@@ -55,14 +57,14 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="brand"><a href="foretag.html"><span class="logo">P</span> Parkera</a></div>
+    <div class="brand"><a href="foretag.html"><img class="logo" src="icons/framme-mark.svg" alt=""> Framme</a></div>
     <h1>Samlad rapport för företaget</h1>
     <p class="lead no-print">Lägg ihop flera förares parkeringsloggar till en rapport per månad, förare och kund. Filerna läses bara här i webbläsaren och skickas ingenstans.</p>
 
     <div class="card no-print">
       <b>Så gör ni</b>
       <ol class="steps">
-        <li>Varje förare öppnar loggen i Parkera (dokumentikonen) och trycker <b>Excel-fil</b>.</li>
+        <li>Varje förare öppnar loggen i Framme (dokumentikonen) och trycker <b>Excel-fil</b>.</li>
         <li>Förarna skickar filen till den som gör rapporten, till exempel via mejl.</li>
         <li>Välj alla filer här. Skriv förarens namn vid varje fil.</li>
       </ol>
@@ -85,7 +87,7 @@
       <div class="tablewrap"><table id="byClient"></table></div>
       <h2>Alla parkeringar</h2>
       <div class="tablewrap"><table id="rows"></table></div>
-      <p class="hint">Kostnaderna är Parkeras uppskattningar utifrån skyltad taxa. Kontrollera mot kvittot i betalappen.</p>
+      <p class="hint">Kostnaderna är Frammes uppskattningar utifrån skyltad taxa. Kontrollera mot kvittot i betalappen.</p>
     </div>
   </div>
   <script type="module" src="rapport-ui.js"></script>

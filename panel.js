@@ -1,4 +1,4 @@
-// panel.js – det dragbara kortet nerifrån (som i Apple Kartor).
+// panel.js – det dragbara kortet nerifrån, ovanför flikarna.
 // Tre lägen: peek (bara sökfältet och tiden), half (halva skärmen), full.
 // På bred skärm (dator) är kortet en fast sidopanel och lägena används inte.
 
@@ -6,26 +6,35 @@ const DETENTS = ['peek', 'half', 'full'];
 let panel, body, grab;
 let detent = 'peek';
 let onChange = () => {};
-const wide = () => matchMedia('(min-width: 820px)').matches;
+const wide = () => matchMedia('(min-width: 820px), (orientation: landscape) and (max-height: 520px)').matches;
 
+// Första synliga markören i kortet (startkortet och resultatet har var sin)
+function visibleMark(sel) {
+  return [...panel.querySelectorAll(sel)].find((el) => el.offsetParent !== null) || null;
+}
 function heights() {
   const h = panel.getBoundingClientRect().height;
   const vh = window.innerHeight;
-  const peekVisible = Math.min(h, (document.getElementById('peekEnd')?.offsetTop ?? 170) + 30);
+  const peekEl = visibleMark('[data-peek-end]');
+  const peekVisible = Math.min(h, (peekEl ? peekEl.offsetTop : 170) + 30);
+  // Halvläget visar de tre svaren utan att något behöver skrollas (högst 78 % av skärmen)
+  const halfEl = visibleMark('[data-half-end]');
+  const halfVisible = halfEl ? Math.min(halfEl.offsetTop + 34, Math.round(vh * 0.78), h) : Math.round(vh * 0.5);
   return {
     full: 0,
-    half: Math.max(0, h - Math.round(vh * 0.5)),
+    half: Math.max(0, h - Math.max(halfVisible, peekVisible)),
     peek: Math.max(0, h - peekVisible),
   };
 }
+const tabbarHeight = () => document.getElementById('tabbar')?.getBoundingClientRect().height || 0;
 
 // Hur mycket av kartan kortet täcker (px från skärmens nederkant) – kartan centrerar ovanför
 // Räknas från läget kortet är på väg till – mitt i animationen täckte det nästan hela skärmen,
 // så målet hamnade vid överkanten. Högst 60 % så att kartan alltid har plats att visa något.
 export function coveredBottom() {
   if (!panel || wide()) return 0;
-  const visible = panel.getBoundingClientRect().height - heights()[detent];
-  return Math.round(Math.min(Math.max(0, visible), window.innerHeight * 0.6));
+  const visible = panel.getBoundingClientRect().height - heights()[detent] + tabbarHeight();
+  return Math.round(Math.min(Math.max(0, visible), window.innerHeight * 0.72));
 }
 export function coveredLeft() {
   if (!panel || !wide()) return 0;
@@ -40,7 +49,7 @@ export function setDetent(d, { silent = false } = {}) {
   document.body.dataset.detent = d;
   if (!wide()) panel.style.setProperty('--panel-y', `${heights()[d]}px`);
   if (d !== 'full') body.scrollTop = d === 'peek' ? 0 : body.scrollTop;
-  document.documentElement.style.setProperty('--map-bottom', `${wide() ? 0 : panel.getBoundingClientRect().height - heights()[d]}px`);
+  document.documentElement.style.setProperty('--map-bottom', `${wide() ? tabbarHeight() : panel.getBoundingClientRect().height - heights()[d] + tabbarHeight()}px`);
   if (!silent) setTimeout(() => onChange(d), 340); // efter animationen
 }
 export const getDetent = () => detent;
@@ -100,7 +109,7 @@ export function initPanel({ onDetent } = {}) {
   // Touch i själva kortet: dra kortet när innehållet inte kan skrolla åt det hållet
   let touchStart = null;
   body.addEventListener('touchstart', (e) => {
-    if (wide() || e.target.closest('input, select, .chips, .seg, .slider')) { touchStart = null; return; }
+    if (wide() || e.target.closest('input, select, .chips, .seg, .slider, .chips *')) { touchStart = null; return; }
     touchStart = { y: e.touches[0].clientY, top: body.scrollTop };
   }, { passive: true });
   body.addEventListener('touchmove', (e) => {

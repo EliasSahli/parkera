@@ -1,0 +1,155 @@
+/* Framme — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f5f2ed; /* Screen background behind cards and company pages. Text on it: ink, ink-muted. */
+  --surface: #ffffff; /* Sheets, cards, side panel. Text on it: ink, ink-muted, blue-text, danger. */
+  --surface-sunken: #ebe7df; /* Search field, chips, secondary buttons, inside a surface. Text on it: ink, ink-muted. */
+  --glass: rgba(255,255,255,0.9); /* Floating controls and the sheet over the map, with a background blur. Text on it: ink, ink-muted. */
+  --ink: #171a23; /* Primary text and icons. */
+  --ink-muted: #515766; /* Secondary text on bg, surface and surface-sunken. Never smaller than 13px. */
+  --line: #e0dad0; /* Dividers inside a surface. Decorative only. */
+  --control-border: #827c70; /* Borders that must be seen: inputs, unselected toggles. */
+  --blue: #2457e6; /* Framme blue. Drive, selected state, app icon. Text on it: on-blue. */
+  --on-blue: #ffffff; /* Text and icons on blue. */
+  --blue-text: #1c47c4; /* Links and Pay labels on bg, surface and surface-sunken. */
+  --arrive: #ffc22e; /* Framme yellow: the dot in the logo and the destination on the map, always on blue or inside arrive-ring. Never text, never a price colour. */
+  --arrive-ring: #171a23; /* Ring around arrive on the map: dark in both themes so the yellow always reads. */
+  --free: #146c3b; /* Free parking only: price, pin, label. Text on it: on-free. */
+  --on-free: #ffffff; /* Text on free. */
+  --free-soft: #ddf0e0; /* Price block behind a free price. Text on it: free. */
+  --paid: #a2400a; /* Paid parking only: price, pin, label. Text on it: on-paid. */
+  --on-paid: #ffffff; /* Text on paid. */
+  --paid-soft: #fae5d5; /* Price block behind a paid price. Text on it: paid. */
+  --unknown: #5b6272; /* Price unknown, or you may not stay that long. Text on it: on-unknown. */
+  --on-unknown: #ffffff; /* Text on unknown. */
+  --danger: #b3261e; /* Errors, unpaid warning, delete. Always with a word or icon. */
+  --focus: #2457e6; /* 2px focus ring on every control. */
+  --map-land: #ece8df; /* Map ground. */
+  --map-block: #e2ddd2; /* Map buildings. */
+  --map-road: #ffffff; /* Map streets. */
+  --map-water: #b8d2e9; /* Map water. */
+  --map-park: #d3e3c6; /* Map parks. */
+  --map-label: #6e6a60; /* Street names on map-land and map-road. */
+  --shadow-float: 0 6px 24px rgba(40,32,16,0.16); /* Sheet, floating map buttons. */
+  --shadow-drive: 0 4px 12px rgba(36,87,230,0.28); /* Drive only. At night it glows. */
+}
+[data-theme="dark"] {
+  --bg: #0b0f19;
+  --surface: #171d2c;
+  --surface-sunken: #222a3d;
+  --glass: rgba(23,29,44,0.9);
+  --ink: #f4f5f8;
+  --ink-muted: #aeb5c7;
+  --line: #2b3348;
+  --control-border: #7c86a2;
+  --blue: #2f62ec;
+  --on-blue: #ffffff;
+  --blue-text: #9bb3ff;
+  --arrive: #ffc22e;
+  --arrive-ring: #0b0f19;
+  --free: #90d794;
+  --on-free: #0b2412;
+  --free-soft: #17321f;
+  --paid: #ff9a5c;
+  --on-paid: #2b1204;
+  --paid-soft: #3a2214;
+  --unknown: #a3abbf;
+  --on-unknown: #10141f;
+  --danger: #ff8f86;
+  --focus: #9bb3ff;
+  --map-land: #121826;
+  --map-block: #19213a;
+  --map-road: #2c3652;
+  --map-water: #0d1f42;
+  --map-park: #142b25;
+  --map-label: #8d97b3;
+  --shadow-float: 0 6px 24px rgba(0,0,0,0.5);
+  --shadow-drive: 0 4px 20px rgba(62,110,255,0.55);
+}
+:root {
+  --space-1: 4px; /* Icon to label. */
+  --space-2: 8px; /* Between chips. */
+  --space-3: 12px; /* Between cards; card padding. */
+  --space-4: 16px; /* Sheet and screen side padding. */
+  --space-5: 24px; /* Between sections. */
+  --space-6: 32px; /* Above a screen title. */
+  --space-7: 48px; /* Empty states. */
+  --touch: 48px; /* Minimum height of any control. */
+  --touch-drive: 64px; /* Minimum height of Drive. */
+  --radius-sm: 10px; /* Price blocks inside a card, small tags. */
+  --radius-md: 16px; /* Buttons, inputs. */
+  --radius-lg: 22px; /* Cards. */
+  --radius-sheet: 32px; /* Top of the sheet, side panel. */
+  --radius-pill: 999px; /* Chips, search field, tab bar. */
+  --font-sans: "Figtree", -apple-system, "SF Pro Text", system-ui, sans-serif;
+  --text-figure: 800 34px/36px var(--font-sans); /* The one number to read while driving: price or minutes. */
+  --text-action: 700 20px/24px var(--font-sans); /* Label on Drive. */
+  --text-place: 700 21px/26px var(--font-sans); /* Walking time on an answer card; parking or street name in lists and sheets. */
+  --text-glance: 600 16px/22px var(--font-sans); /* Walking time and the answer's name. Smallest size allowed on a driving screen. */
+  --text-title: 800 30px/34px var(--font-sans); /* Screen titles on company pages. */
+  --text-heading: 700 20px/26px var(--font-sans); /* Section headings. */
+  --text-body: 400 16px/24px var(--font-sans); /* Running text. */
+  --text-caption: 500 13px/18px var(--font-sans); /* Sources, fine print. Not on driving screens. */
+}
+.figure {
+  font-family: var(--font-sans);
+  font-size: 34px;
+  line-height: 36px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.action {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.place {
+  font-family: var(--font-sans);
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.glance {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.heading {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("fonts/Figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
