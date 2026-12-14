@@ -157,6 +157,7 @@ export async function suggest(query, signal) {
     if (seen.has(id)) continue;
     seen.add(id);
     out.push({
+      isAddress: Boolean(isAddress),
       label: [title, place].filter(Boolean).join(', '),
       title,
       sub,
@@ -167,9 +168,18 @@ export async function suggest(query, signal) {
     });
     if (out.length >= 8) break;
   }
-  const res = [...own, ...preferNear(out)].slice(0, 6);
+  const res = [...own, ...addressFirst(q, preferNear(out))].slice(0, 6);
   suggestCache.set(key, res);
   return res;
+}
+
+// "Götgatan 10": själva adressen före företag som ligger på adressen (Photon blandar dem).
+// Gäller bara när sökningen slutar på ett husnummer; ordningen i övrigt behålls.
+export function addressFirst(query, list) {
+  const m = /^\D*\p{L}\D*\s(\d+)\s*[a-zA-Z]?$/u.exec(query.trim());
+  if (!m) return list;
+  const rank = (s) => (s.isAddress && new RegExp(`\\b${m[1]}\\b`).test(s.title) ? 0 : 1);
+  return list.map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
 }
 
 function kindOf(p) {
