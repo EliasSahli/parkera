@@ -25,3 +25,13 @@ test('Allum: OSM-ytor som hör till anläggningen visas inte som gratis bredvid'
   assert.deepEqual(out.map((p) => p.id).sort(), ['cur-allum', 'osm-way-1']);
   assert.ok(out.find((p) => p.id === 'cur-allum').geom, 'formen lånas från OSM');
 });
+
+import { demoStatus, fmtLeft, DEMO_MS } from '../license.js';
+test('demoläge: ett dygn per telefon, sedan låst', () => {
+  const t0 = Date.parse('2026-12-14T10:00:00+01:00');
+  assert.equal(demoStatus(null, t0), null);
+  assert.equal(demoStatus(t0, t0 + 3600e3).state, 'demo');
+  assert.equal(fmtLeft(demoStatus(t0, t0 + 3600e3).leftMs), '23 tim kvar');
+  assert.equal(fmtLeft(5 * 60e3), '5 min kvar');
+  assert.equal(demoStatus(t0, t0 + DEMO_MS + 1).state, 'demo-over');
+});

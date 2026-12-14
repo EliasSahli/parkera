@@ -11,7 +11,7 @@ import {
 import { initMap, updateMap, openPopupFor } from './map.js';
 import { attachChargers, chargingText } from './nobil.js';
 import { initPanel, setDetent, getDetent, coveredBottom, coveredLeft } from './panel.js';
-import { parseToken, verifyLicense, allowed, RECHECK_MS } from './license.js';
+import { parseToken, verifyLicense, allowed, RECHECK_MS, demoStatus, fmtLeft } from './license.js';
 import { focusOn, clearMap } from './map.js';
 import { initBiz, openBiz } from './biz.js';
 import { STATS_URL } from './config.js';
@@ -31,7 +31,7 @@ const $ = (id) => document.getElementById(id);
 // ---------- Anonym statistik per företag (bara licens-id + händelse; ingen position, inga personuppgifter) ----------
 function track(e) {
   try {
-    const lic = (store.get('license', '') || '').split('.')[0];
+    const lic = (store.get('license', '') || '').split('.')[0] || (store.get('demoStart', null) ? 'demo' : '');
     if (!STATS_URL || !lic) return;
     const body = new Blob([JSON.stringify({ l: lic, e, v: APP_VERSION })], { type: 'text/plain' });
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
@@ -60,6 +60,13 @@ try {
   const params = new URLSearchParams(location.search);
   const fromUrl = params.get('licens');
   if (fromUrl && parseToken(fromUrl)) store.set('license', parseToken(fromUrl).token);
+  // Demolänk från säljsidan: ?demo startar dygnet (en gång per telefon)
+  if (params.has('demo')) {
+    if (!store.get('demoStart', null)) store.set('demoStart', Date.now());
+    params.delete('demo');
+    const rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  }
   // Gamla delningslänkar med Göteborgsnyckel: ta bort nyckeln ur adressen, spara den inte
   if (params.has('licens') || params.has('appid')) {
     params.delete('licens');
@@ -1216,6 +1223,21 @@ async function checkLicense({ quiet = false } = {}) {
   }
   store.set('licenseOk', null);
   $('bizBtn').hidden = true;
+  // Ingen licens: demoläget släpper in under sitt dygn
+  const demo = r.state === 'none' ? demoStatus(store.get('demoStart', null)) : null;
+  if (demo?.state === 'demo') {
+    lockEl.hidden = true;
+    showDemoBar(demo.leftMs);
+    if (!sessionStorage.getItem('parkera.opened')) { sessionStorage.setItem('parkera.opened', '1'); track('demo-open'); }
+    $('licensee').textContent = `Demoläge · ${fmtLeft(demo.leftMs)}`;
+    return true;
+  }
+  $('demoBar').hidden = true;
+  $('lockDemo').hidden = !(r.state === 'none' && !store.get('demoStart', null));
+  if (demo?.state === 'demo-over') {
+    lock('Demot är slut', 'Tack för att du provade Parkera! Vill ni fortsätta? Beställ en gratis testvecka för hela företaget, så får ni en egen länk.', true);
+    return false;
+  }
   const msgs = {
     none: ['Parkera för företag', 'Parkera används via ert företags licens. Öppna inbjudningslänken ni fått, eller klistra in den här.'],
     invalid: ['Ogiltig kod', 'Koden stämmer inte. Kontrollera att hela länken kom med.'],
@@ -1227,11 +1249,21 @@ async function checkLicense({ quiet = false } = {}) {
   lock(t, m, r.state !== 'offline-locked');
   return false;
 }
+function showDemoBar(leftMs) {
+  $('demoLeft').textContent = fmtLeft(leftMs);
+  $('demoBar').hidden = false;
+}
+$('lockDemo').addEventListener('click', () => {
+  if (!store.get('demoStart', null)) store.set('demoStart', Date.now());
+  track('demo-start');
+  checkLicense();
+});
 $('lockForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const t = parseToken($('lockCode').value);
   if (!t) { lock('Ogiltig kod', 'Det där ser inte ut som en inbjudningslänk från Parkera.'); return; }
   store.set('license', t.token);
+  $('demoBar').hidden = true;
   $('lockCode').value = '';
   checkLicense();
 });

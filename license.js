@@ -71,6 +71,19 @@ export async function verifyLicense({ token, fetchImpl = fetch, now = Date.now()
 
 export const allowed = (state) => state === 'ok' || state === 'offline';
 
+// Demoläge: den som läser säljsidan kan prova appen direkt, utan licens, i ett dygn per telefon.
+// Datan är publik ändå (se ovan), så demot avslöjar inget nytt. Efter dygnet låses appen igen.
+export const DEMO_MS = 24 * 3600 * 1000;
+export function demoStatus(started, now = Date.now()) {
+  if (!Number.isFinite(started)) return null;
+  const left = started + DEMO_MS - now;
+  return left > 0 ? { state: 'demo', leftMs: left } : { state: 'demo-over' };
+}
+export function fmtLeft(ms) {
+  const h = Math.floor(ms / 3600000);
+  return h >= 1 ? `${h} tim kvar` : `${Math.max(1, Math.ceil(ms / 60000))} min kvar`;
+}
+
 // Företagsnamnet ligger krypterat i den publika licensfilen, med en nyckel från kundens
 // hemliga kod. Bara den som har länken kan läsa namnet (hemligheten är 32 slumpade tecken,
 // så SHA-256 räcker som nyckel). Äldre filer har namnet i klartext i "company".
