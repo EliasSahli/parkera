@@ -1,15 +1,15 @@
 {
- "generated": "2026-12-14T10:07:29.060Z",
- "places": 13679,
- "withRules": 5054,
- "spaces": 329948,
- "spacesKnown": 102861,
+ "generated": "2026-12-14T10:34:13.460Z",
+ "places": 13684,
+ "withRules": 5062,
+ "spaces": 331896,
+ "spacesKnown": 104860,
  "bySource": {
   "gbg": 3738,
-  "osm": 9727,
+  "osm": 9723,
   "apcoa": 142,
   "aimo": 64,
-  "curated": 8
+  "curated": 17
  },
  "byArea": [
   {
@@ -30,11 +30,11 @@
   },
   {
    "name": "Mölndal",
-   "places": 931,
-   "withRules": 156,
-   "paid": 89,
+   "places": 932,
+   "withRules": 157,
+   "paid": 90,
    "free": 65,
-   "spaces": 22315
+   "spaces": 23265
   },
   {
    "name": "Kungälv",
@@ -46,27 +46,27 @@
   },
   {
    "name": "Lerum",
-   "places": 519,
-   "withRules": 33,
-   "paid": 5,
-   "free": 28,
-   "spaces": 8788
+   "places": 521,
+   "withRules": 35,
+   "paid": 6,
+   "free": 29,
+   "spaces": 8890
   },
   {
    "name": "Partille",
-   "places": 440,
-   "withRules": 52,
+   "places": 441,
+   "withRules": 54,
    "paid": 19,
-   "free": 33,
-   "spaces": 12606
+   "free": 35,
+   "spaces": 12749
   },
   {
    "name": "Härryda",
    "places": 423,
-   "withRules": 78,
+   "withRules": 80,
    "paid": 28,
-   "free": 45,
-   "spaces": 17052
+   "free": 47,
+   "spaces": 17220
   },
   {
    "name": "Ale",
@@ -115,6 +115,14 @@
    "paid": 1,
    "free": 0,
    "spaces": 76
+  },
+  {
+   "name": "Alingså",
+   "places": 1,
+   "withRules": 1,
+   "paid": 1,
+   "free": 0,
+   "spaces": 585
   }
  ]
 }
