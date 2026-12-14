@@ -102,6 +102,7 @@ export async function buildCurated({ source, fetchImpl = fetch, previous = null,
       checked: e.checked,
       ...(geom ? { geom } : {}),
       ...(osmId ? { osmId } : {}),
+      ...(e.osmIds?.length ? { sameAs: e.osmIds } : {}),
     });
   }
   return { generated: new Date().toISOString(), items, missing };

@@ -1,5 +1,5 @@
 {
-  "_info": "Handplockade anläggningar i kranskommunerna. Redigeras för hand. Nattjobbet (scripts/build-curated.mjs) letar upp varje post i OpenStreetMap (osmName inom kommunen, annars adress) och skriver data/curated.json. Priser från operatörens sida är ofta 'från'-priser och visas därför som ungefärliga.",
+  "_info": "Handplockade anläggningar i kranskommunerna. Redigeras för hand. Nattjobbet (scripts/build-curated.mjs) letar upp varje post i OpenStreetMap (osmName inom kommunen, annars adress) och skriver data/curated.json. Priser från operatörens sida är ofta 'från'-priser och visas därför som ungefärliga. osmIds: OSM-ytor som är samma anläggning (visas inte separat, t.ex. Allums P-hus som i OSM står som gratis).",
   "items": [
     {
       "id": "allum",
@@ -12,7 +12,11 @@
       "hours": "Öppet dygnet runt",
       "priceFrom": false,
       "source": "https://www.apcoa.se/en/find-a-car-park/car-parking/partille/allum/slottskullen",
-      "checked": "2026-12-14"
+      "checked": "2026-12-14",
+      "osmIds": [
+        "osm-way-314185997",
+        "osm-way-27881541"
+      ]
     },
     {
       "id": "partille-port",

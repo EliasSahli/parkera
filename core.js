@@ -175,6 +175,14 @@ export function borrowShapes(parkings) {
   const used = new Set();
   const out = parkings.filter(Boolean).map((p) => {
     if (p.source === 'curated' && p.osmId) used.add(p.osmId); // samma anläggning som OSM-ytan
+    if (p.source === 'curated' && Array.isArray(p.sameAs)) {
+      // Handplockad lista över OSM-ytor som hör till anläggningen: formen lånas från den första
+      for (const id of p.sameAs) used.add(id);
+      if (!hasShape(p.geom)) {
+        const own = areas.find((a) => a.id === p.sameAs[0]);
+        if (own) return { ...p, geom: own.geom, capacity: p.capacity ?? own.capacity };
+      }
+    }
     if (!['gbg', 'curated', 'apcoa', 'aimo'].includes(p.source) || hasShape(p.geom)) return p;
     // Punkten inuti en yta, annars närmaste yta vars kant ligger inom 35 m (t.ex. punkt vid infarten)
     let area = areas.find((a) => !used.has(a.id) && pointInGeom(p.lon, p.lat, a.geom));
