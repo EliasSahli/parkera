@@ -50,12 +50,16 @@ test('handplockade: priset räknas, "från"-pris visas som ungefärligt', async 
   for (const p of out.items) {
     const e = evaluate(p, start, 120);
     assert.ok(e.ok, p.name);
-    if (/första .* gratis/i.test(p.price)) assert.equal(e.cost, 0, `${p.name}: gratis de första timmarna`);
+    if (p.fee === 'free') { assert.equal(e.cost, 0, `${p.name}: avgiftsfri`); continue; }
+    const free = /första (\d+ tim|timmen) gratis/i.exec(p.price || '');
+    const freeH = free ? (parseInt(free[1], 10) || 1) : 0;
+    if (freeH >= 2) assert.equal(e.cost, 0, `${p.name}: gratis de första timmarna`);
     else assert.ok(e.cost > 0, `${p.name}: ${JSON.stringify(e)} (${p.price})`);
     assert.equal(e.approx, p.priceFrom, `${p.name}: "från"-pris visas som ungefärligt, exakt pris som exakt`);
   }
   const allum = out.items.find((i) => i.curatedId === 'allum');
-  assert.equal(evaluate(allum, start, 120).cost, 14);
+  assert.equal(evaluate(allum, start, 120).cost, 0); // första 3 tim gratis
+  assert.equal(evaluate(allum, start, 240).cost, 30); // en påbörjad timme efter gratistiden
 });
 
 test('handplockade: misslyckad sökning behåller gårdagens position', async () => {
