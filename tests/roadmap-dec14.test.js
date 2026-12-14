@@ -35,3 +35,26 @@ test('demoläge: ett dygn per telefon, sedan låst', () => {
   assert.equal(fmtLeft(5 * 60e3), '5 min kvar');
   assert.equal(demoStatus(t0, t0 + DEMO_MS + 1).state, 'demo-over');
 });
+
+import { toCsv } from '../logbook.js';
+import { readLog, summarize, toMergedCsv, driverFromFile, parseCsv, months } from '../report.js';
+test('samlad rapport: två förares exportfiler blir en rapport per förare och kund', () => {
+  const e = (start, client, cost, name = 'P-hus Nordstan') => ({ start, durMin: 60, client, name, payCode: '123', cost, approx: false, paid: true, fee: 'paid', dest: 'Kungsgatan 1', lat: 57.7, lon: 11.9 });
+  const anna = toCsv([e('2026-12-01T08:00:00+01:00', 'Bygg AB; etapp 2', 30), e('2026-11-30T08:00:00+01:00', 'Bygg AB; etapp 2', 20)]);
+  const bo = toCsv([e('2026-12-02T09:30:00+01:00', 'Villa "Ek"', null, 'Gatuparkering')]);
+  const rows = [...readLog(anna, 'Anna').rows, ...readLog(bo, 'Bo').rows];
+  assert.equal(rows.length, 3);
+  assert.deepEqual(months(rows), ['2026-12', '2026-11']);
+  const s = summarize(rows, '2026-12');
+  assert.equal(s.total.count, 2);
+  assert.equal(s.total.cost, 30);
+  assert.equal(s.total.unknown, 1);
+  assert.deepEqual(s.byDriver.map((d) => [d.name, d.count, d.cost]), [['Anna', 1, 30], ['Bo', 1, 0]]);
+  assert.equal(s.byClient[0].name, 'Bygg AB; etapp 2');
+  const merged = parseCsv(toMergedCsv(s.rows));
+  assert.equal(merged[1][0], 'Anna');
+  assert.equal(merged[2][5], 'Villa "Ek"');
+  assert.equal(readLog('a;b\n1;2', 'X').error, 'Det här ser inte ut som en export från Parkeras logg.');
+  assert.equal(driverFromFile('Anna parkeringar-2026-12-14.csv'), 'Anna');
+  assert.equal(driverFromFile('parkeringar-2026-12-14.csv'), '');
+});
