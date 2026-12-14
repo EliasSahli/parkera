@@ -484,9 +484,12 @@ button.ghost.small { padding: 5px 10px; font-size: 13px; }
 .log-actions button { height: 44px; }
 
 /* Demoläge (utan licens, ett dygn) */
-.lock-demo { margin-top: 10px; }
-.demo-bar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); z-index: 1500;
+.lock-demo { margin: 10px 0 14px; }
+.demo-bar { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; max-width: calc(100% - 96px); z-index: 1500;
+  overflow: hidden; text-overflow: ellipsis;
   background: var(--card); color: var(--ink); box-shadow: var(--shadow); border-radius: 999px; padding: 6px 14px;
   font-size: 13px; text-decoration: none; white-space: nowrap; }
 .demo-bar b { color: var(--free); }
 .lock-demo { width: 100%; padding: 13px; border: 0; border-radius: 12px; background: var(--fill); color: var(--go); font: inherit; font-weight: 600; cursor: pointer; }
+.demo-bar .narrow-only { display: none; }
+@media (max-width: 359px) { .demo-bar .wide-only { display: none; } .demo-bar .narrow-only { display: inline; } }

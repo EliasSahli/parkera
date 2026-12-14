@@ -25,9 +25,9 @@
     .pick { display: inline-block; background: var(--go); color: #fff; font-weight: 600; padding: 12px 20px; border-radius: 12px; cursor: pointer; }
     .pick input { display: none; }
     .files { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
-    .files li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+    .files li { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; background: var(--bg); border-radius: 10px; padding: 8px 10px; }
     .files input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 140px; }
-    .files .fname { color: var(--muted); font-size: 13px; flex: 1; overflow-wrap: anywhere; }
+    .files .fname { color: var(--muted); font-size: 13px; grid-column: 1 / -1; overflow-wrap: anywhere; }
     .files button, .ghost { font: inherit; border: 0; background: none; color: var(--go); cursor: pointer; padding: 6px; }
     .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
     select, .btn { font: inherit; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }

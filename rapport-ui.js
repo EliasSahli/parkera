@@ -23,10 +23,10 @@ function render() {
   $('fileList').innerHTML = files.map((f, i) => {
     const r = readLog(f.text, f.driver);
     all.push(...r.rows);
-    const info = r.error ? `<span class="err">${esc(r.error)}</span>` : `${r.rows.length} parkeringar`;
+    const info = r.error ? `<span class="err">${esc(r.error)}</span>` : `${r.rows.length} ${r.rows.length === 1 ? "parkering" : "parkeringar"}`;
     return `<li><input data-i="${i}" value="${esc(f.driver)}" aria-label="Förarens namn" maxlength="60">
-      <span class="fname">${esc(f.name)} · ${info}${f.dup ? ' · samma filnamn två gånger?' : ''}</span>
-      <button type="button" data-rm="${i}" aria-label="Ta bort ${esc(f.name)}">Ta bort</button></li>`;
+      <button type="button" data-rm="${i}" aria-label="Ta bort ${esc(f.name)}">Ta bort</button>
+      <span class="fname">${esc(f.name)} · ${info}${f.dup ? ' · samma filnamn två gånger?' : ''}</span></li>`;
   }).join('');
   $('report').hidden = !all.length;
   if (!all.length) return;
@@ -54,7 +54,7 @@ function show() {
     [s.byDriver.length, s.byDriver.length === 1 ? 'förare' : 'förare'],
     [s.byClient.length, 'kunder/jobb'],
   ].map(([v, l]) => `<div class="tot"><b>${esc(v)}</b><span>${l}</span></div>`).join('') +
-    (s.total.unknown ? `<p class="hint" style="grid-column:1/-1;margin:0">${s.total.unknown} parkeringar saknar känt pris och räknas inte i summan.</p>` : '');
+    (s.total.unknown ? `<p class="hint" style="grid-column:1/-1;margin:0">${s.total.unknown} ${s.total.unknown === 1 ? 'parkering saknar' : 'parkeringar saknar'} känt pris och räknas inte i summan.</p>` : '');
   const sumTable = (list, label) => `<tr><th>${label}</th><th class="n">Antal</th><th class="n">Tid</th><th class="n">Kostnad</th></tr>` +
     list.map((t) => `<tr><td>${esc(t.name)}</td><td class="n">${t.count}</td><td class="n">${hm(t.minutes)}</td><td class="n">${kr(t.cost)}${t.unknown ? ` <span class="hint">(+${t.unknown} okänt)</span>` : ''}</td></tr>`).join('');
   $('byDriver').innerHTML = sumTable(s.byDriver, 'Förare');
