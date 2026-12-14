@@ -197,7 +197,12 @@
       "checked": "2026-12-14",
       "fee": "free",
       "hours": "Pendelparkering. Max 24 tim vardagar.",
-      "priceFrom": false
+      "priceFrom": false,
+      "lat": 57.73782,
+      "lon": 12.10077,
+      "osmIds": [
+        "osm-way-255597681"
+      ]
     },
     {
       "name": "Pendelparkering Jonsered station",
@@ -225,7 +230,12 @@
       "checked": "2026-12-14",
       "price": "7 kr/tim alla dagar 00-24.",
       "hours": "Långtidsuppställning, max 8 dygn.",
-      "priceFrom": false
+      "priceFrom": false,
+      "lat": 57.49073,
+      "lon": 12.07786,
+      "osmIds": [
+        "osm-way-55481168"
+      ]
     },
     {
       "name": "Solkatten parkeringsgarage",
@@ -267,7 +277,9 @@
       "checked": "2026-12-14",
       "fee": "free",
       "hours": "Max 24 tim. Påverkas av bygget av resecentrum.",
-      "priceFrom": false
+      "priceFrom": false,
+      "lat": 57.77029,
+      "lon": 12.27336
     },
     {
       "name": "Estrad parkeringshus",
@@ -295,7 +307,12 @@
       "checked": "2026-12-14",
       "fee": "free",
       "hours": "Kommunens parkering är normalt gratis. Vissa platser har 1 eller 2 tim med p-skiva, se skylt.",
-      "priceFrom": false
+      "priceFrom": false,
+      "lat": 57.65739,
+      "lon": 12.1133,
+      "osmIds": [
+        "osm-way-43141935"
+      ]
     },
     {
       "name": "Mölnlycke resecentrum",
@@ -306,34 +323,6 @@
       "spaces": 65,
       "source": "https://www.harryda.se/trafikochresor/parkering.4.1439a0061817fd1d9403e94.html",
       "id": "molnlycke-resecentrum",
-      "checked": "2026-12-14",
-      "fee": "free",
-      "hours": "Kommunens parkering är normalt gratis. Vissa platser har 1 eller 2 tim med p-skiva, se skylt.",
-      "priceFrom": false
-    },
-    {
-      "name": "Massetjärnsparkeringen",
-      "municipality": "Härryda kommun",
-      "osmName": "Massetjärn",
-      "address": "Massetjärnsparkeringen, Mölnlycke",
-      "operator": "Härryda kommun",
-      "spaces": 300,
-      "source": "https://www.harryda.se/trafikochresor/parkering.4.1439a0061817fd1d9403e94.html",
-      "id": "molnlycke-massetjarn",
-      "checked": "2026-12-14",
-      "fee": "free",
-      "hours": "Kommunens parkering är normalt gratis. Vissa platser har 1 eller 2 tim med p-skiva, se skylt.",
-      "priceFrom": false
-    },
-    {
-      "name": "Kommunhusets parkering",
-      "municipality": "Härryda kommun",
-      "osmName": "Kommunhuset",
-      "address": "Kommunhusets parkering, Mölnlycke",
-      "operator": "Härryda kommun",
-      "spaces": 115,
-      "source": "https://www.harryda.se/trafikochresor/parkering.4.1439a0061817fd1d9403e94.html",
-      "id": "molnlycke-kommunhuset",
       "checked": "2026-12-14",
       "fee": "free",
       "hours": "Kommunens parkering är normalt gratis. Vissa platser har 1 eller 2 tim med p-skiva, se skylt.",
