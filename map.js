@@ -131,6 +131,8 @@ export function initMap(container, { onSelect, getInsets } = {}) {
     // Nålarna grupperas om när man zoomar (avståndet på skärmen ändras)
     map.on('zoomend', () => { if (lastData && overlayReady) drawPins(lastData); });
     map.on('load', () => {
+      // Källhänvisningen börjar ihopfälld (i-knappen) så den inte täcker kartan
+      map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       addOverlayLayers();
       resolve(map);
       if (pending) { const p = pending; pending = null; updateMap(p); }

@@ -799,7 +799,7 @@ function ruleLines(p) {
   if (p.prh) lines.push(['access', 'Plats för rörelsehindrade']);
   if (p.charging) lines.push(['bolt', chargingText(p.charging)]);
   if (p.payCode) lines.push(['card', `Zonkod ${p.payCode}`]);
-  if (p.operator && p.operator !== p.name) lines.push(['info', p.operator]);
+  if (p.operator && p.operator !== p.name) lines.push(['info', `Drivs av ${p.operator}`]);
   if (!lines.length) lines.push(['warn', 'Inga priser eller regler för den här platsen'], ['clock', 'Skylten på plats gäller']);
   return lines;
 }
