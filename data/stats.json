@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-15T11:14:40.623Z",
- "places": 13686,
- "withRules": 5065,
- "spaces": 331892,
+ "generated": "2026-12-15T22:00:53.519Z",
+ "places": 13685,
+ "withRules": 5064,
+ "spaces": 331883,
  "spacesKnown": 105214,
  "bySource": {
   "gbg": 3740,
-  "osm": 9719,
+  "osm": 9718,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -16,7 +16,7 @@
    "name": "Göteborg",
    "places": 8180,
    "withRules": 4386,
-   "paid": 2046,
+   "paid": 2045,
    "free": 2281,
    "spaces": 200540
   },
@@ -54,11 +54,11 @@
   },
   {
    "name": "Partille",
-   "places": 441,
-   "withRules": 54,
+   "places": 440,
+   "withRules": 53,
    "paid": 19,
-   "free": 35,
-   "spaces": 12742
+   "free": 34,
+   "spaces": 12733
   },
   {
    "name": "Härryda",
