@@ -38,7 +38,7 @@ function track(e) {
     navigator.sendBeacon?.(`${STATS_URL.replace(/\/$/, '')}/e`, body);
   } catch { /* statistik får aldrig störa appen */ }
 }
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const reportLink = (p) => reportUrl(p, { dur: state.dur, arrival: arrival().toLocaleString('sv-SE'), version: APP_VERSION });
 
 // ---------- Inställningar (lagras lokalt i telefonen; nycklarna heter fortfarande parkera.* så att inget försvinner) ----------
@@ -181,17 +181,56 @@ document.querySelectorAll('#tabbar .tab').forEach((t) => t.addEventListener('cli
 
 // ---------- Ark (detaljer, betala, filter, ankomst, framme) ----------
 const SHEETS = ['detailSheet', 'paySheet', 'filterSheet', 'arriveSheet', 'arrivedSheet'];
+// Ett ark som stängs tonar ut först (0,2 s) och döljs sedan
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sheetTimer = null;
+function stopClosing() {
+  clearTimeout(sheetTimer);
+  sheetTimer = null;
+  [...SHEETS, 'sheetBg'].forEach((s) => $(s).classList.remove('closing'));
+}
 function openSheet(id) {
+  stopClosing();
   SHEETS.forEach((s) => { if (s !== id) $(s).hidden = true; });
   $(id).hidden = false;
   $(id).scrollTop = 0;
   $('sheetBg').hidden = false;
 }
 function closeSheets() {
-  SHEETS.forEach((s) => { $(s).hidden = true; });
-  $('sheetBg').hidden = true;
   selectPlace(null, { move: false });
+  const open = [...SHEETS, 'sheetBg'].filter((s) => !$(s).hidden);
+  if (!open.length || sheetTimer) return;
+  const hide = () => { open.forEach((s) => { $(s).hidden = true; }); stopClosing(); };
+  if (calm()) { hide(); return; }
+  open.forEach((s) => $(s).classList.add('closing'));
+  sheetTimer = setTimeout(hide, 200);
 }
+
+// Segmentknappar: en tumme glider till valet (designsystem 2.1)
+function segInd(seg) {
+  const btns = [...seg.querySelectorAll(':scope > button')];
+  if (btns.length < 2) return;
+  let ind = seg.querySelector(':scope > .seg-ind');
+  if (!ind) { ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); seg.prepend(ind); seg.classList.add('has-ind'); }
+  const i = btns.findIndex((b) => b.classList.contains('on') || b.getAttribute('aria-pressed') === 'true');
+  ind.classList.toggle('off', i < 0);
+  seg.style.setProperty('--n', btns.length);
+  if (i >= 0) seg.style.setProperty('--i', i);
+}
+function watchSegs(root = document) {
+  root.querySelectorAll('.seg').forEach(segInd);
+}
+new MutationObserver((muts) => {
+  const segs = new Set();
+  for (const m of muts) {
+    const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+    const seg = t?.closest?.('.seg');
+    if (seg) segs.add(seg);
+    if (m.type === 'childList') m.addedNodes.forEach((n) => { if (n.nodeType === 1) { if (n.matches('.seg')) segs.add(n); n.querySelectorAll?.('.seg').forEach((x) => segs.add(x)); } });
+  }
+  segs.forEach(segInd);
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'aria-pressed'] });
+watchSegs();
 $('sheetBg').addEventListener('click', closeSheets);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('sheetBg').hidden) closeSheets(); });
 // Dra ner ett ark i greppet för att stänga det
@@ -1194,12 +1233,10 @@ function setGbgState(generated) {
 loadSnapshot().then((snap) => { if (snap) setGbgState(snap.generated); });
 
 // ---------- Introduktion första gången ----------
+// Hoppa över går till sista kortet; Kom igång stänger
 const intro = initIntro({
-  appId: settings.appId,
-  payApp: () => settings.payApp,
   onDone: () => { store.set('introSeen', true); intro.close(); },
 });
-$('introDone').addEventListener('click', () => { store.set('introSeen', true); intro.close(); });
 $('replayIntro').addEventListener('click', () => intro.open());
 if (!store.get('introSeen', false) && !new URLSearchParams(location.search).has('here')) intro.open();
 

@@ -364,52 +364,10 @@
   <!-- ===================== Introduktion ===================== -->
   <div class="intro" id="intro" hidden role="dialog" aria-label="Välkommen till Framme">
     <div class="intro-top"><button type="button" class="skip" id="introDone">Hoppa över</button></div>
-    <div class="intro-pages" id="introPages">
-      <section class="ip" aria-label="Välkommen">
-        <div class="scene scene--mark"><i data-mark="148"></i></div>
-        <h2 class="title">Välkommen till Framme</h2>
-        <p class="lead">Rätt parkering vid varje adress, med en blick och ett tryck.</p>
-        <div class="bigstats">
-          <div><b id="stPlaces">–</b><span>parkeringar</span></div>
-          <div><b id="stSpaces">–</b><span>bilplatser, ungefär</span></div>
-        </div>
-        <p class="note" id="stNote">Göteborg med kranskommuner. Uppdateras varje natt.</p>
-      </section>
-      <section class="ip" aria-label="Tre svar">
-        <h2 class="title">Tre svar, alltid i samma ordning</h2>
-        <p class="lead">Till adressen, närmaste gratis och närmaste p-plats. Pris och gångtid står störst.</p>
-        <p class="note">Exempel: <b id="ex1Name">Liseberg</b>, en vardag kl 14, 2 h</p>
-        <div class="ex" id="ex1"><p class="note">Räknar…</p></div>
-      </section>
-      <section class="ip" aria-label="Tid">
-        <h2 class="title">Säg hur länge du stannar</h2>
-        <p class="lead">Framme läser skyltreglerna, räknar ut priset och visar bara platser där du får stå så länge.</p>
-        <p class="note">Exempel: <b id="ex2Name">Götaplatsen</b>, en vardag kl 14</p>
-        <div class="ex" id="ex2"><p class="note">Räknar…</p></div>
-      </section>
-      <section class="ip" aria-label="Kör och betala">
-        <h2 class="title">Kör och Betala</h2>
-        <p class="lead"><b>Kör</b> öppnar din kartapp. <b>Betala</b> kopierar zonkoden och öppnar rätt betalapp, så slipper du leta efter skylten.</p>
-        <p class="note">Exempel: <b id="ex3Name">Järntorget</b></p>
-        <div class="ex" id="ex3"><p class="note">Räknar…</p></div>
-      </section>
-      <section class="ip" aria-label="Mer">
-        <h2 class="title">Byggd för dagens jobb</h2>
-        <ul class="feats">
-          <li><span class="round"><i data-ic="star"></i></span><span><b>Sparade kunder</b> ligger först på kartan. Ett tryck, så ser du parkeringen vid nästa jobb.</span></li>
-          <li><span class="round"><i data-ic="here"></i></span><span><b>Parkera här</b> hittar parkering där du står just nu.</span></li>
-          <li><span class="round"><i data-ic="doc"></i></span><span><b>Mina parkeringar</b> blir underlag till fakturan, som Excel-fil eller PDF.</span></li>
-          <li><span class="round"><i data-ic="bolt"></i></span><span><b>Elbil</b> visar platser med laddare. <span id="ex4"></span></span></li>
-        </ul>
-        <p class="note">Grönt och runt är gratis, orange och fyrkantigt kostar. Skylten på plats gäller alltid.</p>
-      </section>
-    </div>
+    <div class="intro-track" id="introPages"></div>
     <div class="intro-foot">
-      <div class="dots" id="introDots" aria-hidden="true"></div>
-      <div class="two">
-        <button type="button" class="btn btn--quiet" id="introBack">Tillbaka</button>
-        <button type="button" class="btn btn--primary" id="introNext">Nästa</button>
-      </div>
+      <div class="dots" id="introDots"></div>
+      <button type="button" class="btn btn--primary btn--wide" id="introNext">Nästa</button>
     </div>
   </div>
 

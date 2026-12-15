@@ -27,7 +27,7 @@ export const AREA_COLORS = {
   paid: '#a2400a',
   paidDark: '#ff9a5c',
   unknown: '#5b6272',
-  unknownDark: '#a3abbf',
+  unknownDark: '#a1a1a6',
   nofit: '#5b6272',
 };
 const WALK_SRC = 'parkera-walk';

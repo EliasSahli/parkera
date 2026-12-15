@@ -11,7 +11,7 @@
     if (document.documentElement.dataset.theme === t) return;
     document.documentElement.dataset.theme = t;
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', t === 'dark' ? '#0b0f19' : '#f5f2ed');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0b0b0c' : '#f5f2ed');
     document.dispatchEvent(new CustomEvent('themechange', { detail: t }));
   }
   window.frammeTheme = { apply: apply, pref: pref };
