@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-15T22:00:53.519Z",
- "places": 13685,
- "withRules": 5064,
- "spaces": 331883,
- "spacesKnown": 105214,
+ "generated": "2026-12-16T07:06:52.961Z",
+ "places": 13700,
+ "withRules": 5071,
+ "spaces": 331688,
+ "spacesKnown": 104977,
  "bySource": {
   "gbg": 3740,
-  "osm": 9718,
+  "osm": 9733,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -14,11 +14,11 @@
  "byArea": [
   {
    "name": "Göteborg",
-   "places": 8180,
-   "withRules": 4386,
-   "paid": 2045,
-   "free": 2281,
-   "spaces": 200540
+   "places": 8178,
+   "withRules": 4387,
+   "paid": 2046,
+   "free": 2282,
+   "spaces": 200155
   },
   {
    "name": "Kungsbacka",
@@ -38,27 +38,27 @@
   },
   {
    "name": "Kungälv",
-   "places": 767,
+   "places": 768,
    "withRules": 101,
    "paid": 31,
    "free": 70,
-   "spaces": 20286
+   "spaces": 20294
   },
   {
    "name": "Lerum",
    "places": 521,
-   "withRules": 35,
+   "withRules": 36,
    "paid": 6,
-   "free": 29,
+   "free": 30,
    "spaces": 8843
   },
   {
    "name": "Partille",
-   "places": 440,
-   "withRules": 53,
+   "places": 444,
+   "withRules": 54,
    "paid": 19,
-   "free": 34,
-   "spaces": 12733
+   "free": 35,
+   "spaces": 12752
   },
   {
    "name": "Härryda",
@@ -70,11 +70,11 @@
   },
   {
    "name": "Ale",
-   "places": 403,
-   "withRules": 49,
-   "paid": 9,
-   "free": 40,
-   "spaces": 9135
+   "places": 415,
+   "withRules": 53,
+   "paid": 10,
+   "free": 43,
+   "spaces": 9298
   },
   {
    "name": "Alingsås",
