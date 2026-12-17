@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-16T22:10:53.615Z",
- "places": 13700,
- "withRules": 5071,
- "spaces": 331686,
- "spacesKnown": 104984,
+ "generated": "2026-12-17T08:44:05.152Z",
+ "places": 13702,
+ "withRules": 5073,
+ "spaces": 331698,
+ "spacesKnown": 104987,
  "bySource": {
-  "gbg": 3740,
-  "osm": 9733,
+  "gbg": 3741,
+  "osm": 9734,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -14,11 +14,11 @@
  "byArea": [
   {
    "name": "Göteborg",
-   "places": 8178,
-   "withRules": 4387,
-   "paid": 2045,
-   "free": 2282,
-   "spaces": 200155
+   "places": 8179,
+   "withRules": 4388,
+   "paid": 2046,
+   "free": 2283,
+   "spaces": 200158
   },
   {
    "name": "Kungsbacka",
@@ -54,11 +54,11 @@
   },
   {
    "name": "Partille",
-   "places": 443,
-   "withRules": 53,
+   "places": 444,
+   "withRules": 54,
    "paid": 19,
-   "free": 34,
-   "spaces": 12743
+   "free": 35,
+   "spaces": 12752
   },
   {
    "name": "Härryda",
