@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-17T08:44:05.152Z",
- "places": 13702,
- "withRules": 5073,
- "spaces": 331698,
- "spacesKnown": 104987,
+ "generated": "2026-12-17T18:59:50.969Z",
+ "places": 13701,
+ "withRules": 5071,
+ "spaces": 331500,
+ "spacesKnown": 104980,
  "bySource": {
   "gbg": 3741,
-  "osm": 9734,
+  "osm": 9733,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -16,9 +16,9 @@
    "name": "Göteborg",
    "places": 8179,
    "withRules": 4388,
-   "paid": 2046,
+   "paid": 2045,
    "free": 2283,
-   "spaces": 200158
+   "spaces": 200108
   },
   {
    "name": "Kungsbacka",
@@ -30,19 +30,19 @@
   },
   {
    "name": "Mölndal",
-   "places": 932,
+   "places": 931,
    "withRules": 157,
    "paid": 90,
    "free": 65,
-   "spaces": 23265
+   "spaces": 23251
   },
   {
    "name": "Kungälv",
    "places": 768,
-   "withRules": 101,
-   "paid": 31,
-   "free": 70,
-   "spaces": 20294
+   "withRules": 99,
+   "paid": 30,
+   "free": 69,
+   "spaces": 20160
   },
   {
    "name": "Lerum",
