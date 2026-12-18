@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-17T18:59:50.969Z",
- "places": 13701,
- "withRules": 5071,
- "spaces": 331500,
- "spacesKnown": 104980,
+ "generated": "2026-12-18T08:38:29.434Z",
+ "places": 13704,
+ "withRules": 5070,
+ "spaces": 331513,
+ "spacesKnown": 104979,
  "bySource": {
   "gbg": 3741,
-  "osm": 9733,
+  "osm": 9736,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -14,11 +14,11 @@
  "byArea": [
   {
    "name": "Göteborg",
-   "places": 8179,
+   "places": 8180,
    "withRules": 4388,
-   "paid": 2045,
+   "paid": 2046,
    "free": 2283,
-   "spaces": 200108
+   "spaces": 200109
   },
   {
    "name": "Kungsbacka",
@@ -38,11 +38,11 @@
   },
   {
    "name": "Kungälv",
-   "places": 768,
-   "withRules": 99,
+   "places": 770,
+   "withRules": 98,
    "paid": 30,
-   "free": 69,
-   "spaces": 20160
+   "free": 68,
+   "spaces": 20173
   },
   {
    "name": "Lerum",
@@ -106,7 +106,7 @@
    "withRules": 3,
    "paid": 0,
    "free": 3,
-   "spaces": 284
+   "spaces": 283
   },
   {
    "name": "Stenungsund",
