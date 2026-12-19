@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-18T18:40:56.494Z",
- "places": 13704,
- "withRules": 5070,
- "spaces": 331512,
- "spacesKnown": 104987,
+ "generated": "2026-12-19T08:16:15.578Z",
+ "places": 13680,
+ "withRules": 5036,
+ "spaces": 331542,
+ "spacesKnown": 104675,
  "bySource": {
   "gbg": 3742,
-  "osm": 9735,
+  "osm": 9711,
   "apcoa": 142,
   "aimo": 64,
   "curated": 21
@@ -14,11 +14,11 @@
  "byArea": [
   {
    "name": "Göteborg",
-   "places": 8181,
-   "withRules": 4389,
+   "places": 8160,
+   "withRules": 4359,
    "paid": 2046,
-   "free": 2283,
-   "spaces": 200117
+   "free": 2254,
+   "spaces": 200012
   },
   {
    "name": "Kungsbacka",
@@ -38,11 +38,11 @@
   },
   {
    "name": "Kungälv",
-   "places": 770,
-   "withRules": 98,
-   "paid": 30,
-   "free": 68,
-   "spaces": 20173
+   "places": 768,
+   "withRules": 101,
+   "paid": 31,
+   "free": 70,
+   "spaces": 20294
   },
   {
    "name": "Lerum",
@@ -94,11 +94,11 @@
   },
   {
    "name": "Öckerö",
-   "places": 155,
-   "withRules": 13,
+   "places": 154,
+   "withRules": 6,
    "paid": 1,
-   "free": 12,
-   "spaces": 2360
+   "free": 5,
+   "spaces": 2373
   },
   {
    "name": "Tjörn",
@@ -106,7 +106,7 @@
    "withRules": 3,
    "paid": 0,
    "free": 3,
-   "spaces": 283
+   "spaces": 284
   },
   {
    "name": "Stenungsund",
